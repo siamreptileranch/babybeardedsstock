@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SRR2 — Baby BD Stock Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root{
+  --blue:#1877f2;--blue-lt:#e7f3ff;--blue-dk:#166fe5;
+  --bg:#f0f2f5;--surface:#fff;--border:#dde1e7;
+  --text:#050505;--muted:#65676b;--hover:#f2f2f2;
+  --font:'Inter',sans-serif;--r:8px;
+  /* weight tier colours matching the physical sheet */
+  --w1:#7dd3fc;--w1-dk:#0369a1;--w1-bg:#e0f2fe; /* 2-3g  blue */
+  --w2:#fdba74;--w2-dk:#c2410c;--w2-bg:#fff7ed; /* 4-5g  orange */
+  --w3:#bef264;--w3-dk:#4d7c0f;--w3-bg:#f7fee7; /* 6-7g  yellow-green */
+  --w4:#86efac;--w4-dk:#166534;--w4-bg:#f0fdf4; /* 8-10g green */
+  --w5:#f9a8d4;--w5-dk:#9d174d;--w5-bg:#fdf2f8; /* 11-14g pink */
+  --w6:#c4b5fd;--w6-dk:#5b21b6;--w6-bg:#f5f3ff; /* 15g+  purple */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh}
+
+/* NAV */
+.nav{background:var(--blue);height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;position:sticky;top:0;z-index:300;box-shadow:0 2px 6px rgba(24,119,242,.3);gap:10px}
+.nav-logo{display:flex;align-items:center;gap:9px;color:#fff;white-space:nowrap}
+.nav-ico{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.nav-name{font-size:15px;font-weight:700;line-height:1.2}
+.nav-sub{font-size:10px;color:rgba(255,255,255,.75);font-weight:400}
+.nav-tabs{display:flex;gap:2px;flex-shrink:0}
+.nav-tab{padding:6px 13px;border-radius:6px;border:none;background:rgba(255,255,255,.15);font-size:12px;font-weight:600;cursor:pointer;color:rgba(255,255,255,.8);font-family:var(--font);border-bottom:3px solid transparent;transition:all .1s;white-space:nowrap}
+.nav-tab.active{background:rgba(255,255,255,.25);color:#fff;border-bottom-color:#fff}
+
+/* MAIN */
+.main{max-width:900px;margin:0 auto;padding:14px}
+
+/* SUMMARY CARDS */
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:14px}
+.sum-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 10px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06);position:relative;overflow:hidden}
+.sum-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px}
+.sum-card.w1::before{background:var(--w1)} .sum-card.w2::before{background:var(--w2)}
+.sum-card.w3::before{background:var(--w3)} .sum-card.w4::before{background:var(--w4)}
+.sum-card.w5::before{background:var(--w5)} .sum-card.w6::before{background:var(--w6)}
+.sum-card.total::before{background:var(--blue)}
+.sum-val{font-size:24px;font-weight:800;line-height:1}
+.sum-lbl{font-size:10px;color:var(--muted);margin-top:3px;font-weight:600;letter-spacing:.02em}
+
+/* WEIGHT TIER KEY */
+.tier-key{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tier-chip{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.tier-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* ENTRY FORM */
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.form-title{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.form-row{display:grid;grid-template-columns:140px 1fr;gap:10px;align-items:start;margin-bottom:10px}
+.flabel{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;padding-top:8px}
+.finput{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r);padding:8px 11px;font-size:13px;font-family:var(--font);color:var(--text);outline:none;transition:border-color .15s}
+.finput:focus{border-color:var(--blue);background:#fff}
+.fselect{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2365676b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+
+/* WEIGHT TIER INPUTS — the main part */
+.tier-inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tier-inp-wrap{border-radius:var(--r);border:1.5px solid var(--border);overflow:hidden}
+.tier-inp-header{padding:5px 9px;font-size:10px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center;gap:5px}
+.tier-inp-body{padding:6px 9px;background:var(--surface)}
+.tier-inp-body input{width:100%;border:1px solid var(--border);border-radius:5px;padding:5px 8px;font-size:14px;font-weight:700;text-align:center;font-family:var(--font);background:var(--bg);color:var(--text);outline:none}
+.tier-inp-body input:focus{border-color:var(--blue);background:#fff}
+
+/* STOCK TABLE */
+.stock-table-wrap{overflow-x:auto;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#f8f9fa;padding:8px 10px;text-align:left;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);white-space:nowrap;font-size:11px;letter-spacing:.04em}
+td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:hover td{background:var(--hover)}
+.morph-tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--blue-lt);color:var(--blue);white-space:nowrap}
+.wt-cell{font-size:12px;font-weight:700;text-align:center;min-width:45px;border-radius:5px;padding:2px 4px}
+.wt-cell.w1{background:var(--w1-bg);color:var(--w1-dk)}
+.wt-cell.w2{background:var(--w2-bg);color:var(--w2-dk)}
+.wt-cell.w3{background:var(--w3-bg);color:var(--w3-dk)}
+.wt-cell.w4{background:var(--w4-bg);color:var(--w4-dk)}
+.wt-cell.w5{background:var(--w5-bg);color:var(--w5-dk)}
+.wt-cell.w6{background:var(--w6-bg);color:var(--w6-dk)}
+.wt-cell.empty{color:var(--border);font-weight:400}
+.row-total{font-weight:800;color:var(--blue)}
+.del-btn{background:none;border:none;color:#ccc;cursor:pointer;font-size:14px;padding:0 4px;font-family:var(--font);transition:color .1s}
+.del-btn:hover{color:#fa3e3e}
+.loc-cell{font-size:11px;color:var(--muted);font-family:monospace;font-weight:700}
+
+/* MORPH QUICK BUTTONS */
+.morph-qbtn{padding:4px 9px;border-radius:20px;border:1.5px solid var(--border);background:var(--bg);font-size:11px;font-weight:700;cursor:pointer;font-family:var(--font);color:var(--text);transition:all .1s;white-space:nowrap}
+.morph-qbtn:hover,.morph-qbtn.selected{border-color:var(--blue);background:var(--blue-lt);color:var(--blue)}
+.qbtn-t{border-color:#c7d2fe;color:#3730a3;background:#eef2ff}
+.qbtn-t:hover,.qbtn-t.selected{background:#818cf8;color:#fff;border-color:#818cf8}
+.qbtn-z{border-color:#a5f3fc;color:#0e7490;background:#ecfeff}
+.qbtn-z:hover,.qbtn-z.selected{background:#06b6d4;color:#fff;border-color:#06b6d4}
+.qbtn-hz{border-color:#99f6e4;color:#0f766e;background:#f0fdfa}
+.qbtn-hz:hover,.qbtn-hz.selected{background:#14b8a6;color:#fff;border-color:#14b8a6}
+.qbtn-tb{border-color:#fbcfe8;color:#9d174d;background:#fdf2f8}
+.qbtn-tb:hover,.qbtn-tb.selected{background:#ec4899;color:#fff;border-color:#ec4899}
+.qbtn-dr{border-color:#fca5a5;color:#991b1b;background:#fef2f2}
+.qbtn-dr:hover,.qbtn-dr.selected{background:#ef4444;color:#fff;border-color:#ef4444}
+.qbtn-hdr{border-color:#fcd34d;color:#92400e;background:#fffbeb}
+.qbtn-hdr:hover,.qbtn-hdr.selected{background:#f59e0b;color:#fff;border-color:#f59e0b}
+.qbtn-ok{border-color:#86efac;color:#166534;background:#f0fdf4}
+.qbtn-ok:hover,.qbtn-ok.selected{background:#22c55e;color:#fff;border-color:#22c55e}
+.qbtn-warn{border-color:#fca5a5;color:#991b1b;background:#fef2f2}
+.qbtn-warn:hover,.qbtn-warn.selected{background:#fa3e3e;color:#fff;border-color:#fa3e3e}
+.morph-sum-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.morph-sum-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px}
+.morph-sum-name{font-size:13px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.morph-sum-tiers{display:flex;gap:4px;flex-wrap:wrap}
+.mst-chip{font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px}
+.morph-total-lbl{font-size:10px;color:var(--muted);margin-top:6px}
+.morph-total-val{font-size:18px;font-weight:800;color:var(--blue)}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.search-inp{flex:1;min-width:160px;background:var(--surface);border:1.5px solid var(--border);border-radius:20px;padding:7px 12px;font-size:13px;font-family:var(--font);outline:none}
+.search-inp:focus{border-color:var(--blue)}
+.fb-btn{background:var(--blue);color:#fff;border:none;border-radius:var(--r);padding:8px 14px;font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer;transition:background .15s;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.fb-btn:hover{background:var(--blue-dk)}
+.fb-btn.green{background:#42b72a}
+.fb-btn.green:hover{background:#36a420}
+.fb-btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.fb-btn.ghost:hover{background:var(--hover)}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--blue);color:#fff;padding:10px 18px;border-radius:var(--r);font-size:13px;font-weight:500;opacity:0;transition:all .25s;z-index:999;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* EMPTY */
+.empty{text-align:center;padding:32px;color:var(--muted)}
+.empty-ico{font-size:32px;margin-bottom:8px}
+
+@media(max-width:600px){
+  .tier-inputs{grid-template-columns:repeat(2,1fr)}
+  .form-row{grid-template-columns:1fr}
+  .flabel{padding-top:0}
+  .nav-tabs{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="nav-ico">🐊</div>
+    <div>
+      <div class="nav-name">Baby BD Stock Tracker</div>
+      <div class="nav-sub">SRR2 · ကင်းပြားငယ်စာရင်း</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button type="button" class="nav-tab active" id="tab-entry"   onclick="showPage('entry')">➕ Add stock</button>
+    <button type="button" class="nav-tab"        id="tab-stock"   onclick="showPage('stock')">📋 All stock</button>
+    <button type="button" class="nav-tab"        id="tab-summary" onclick="showPage('summary')">📊 Summary</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+    <span id="sync-pill" onclick="syncAll()" title="Click to sync all · နှိပ်၍ sync လုပ်ပါ" style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:#42b72a;color:#fff;border:1px solid #36a420;cursor:pointer;white-space:nowrap;transition:all .2s">⬤ Connecting…</span>
+    <input id="my-name-inp" placeholder="Your name · နာမည်" oninput="onNameChange()" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:5px 10px;font-size:11px;font-weight:600;color:#fff;font-family:var(--font);outline:none;width:130px" onfocus="this.style.background='rgba(255,255,255,.25)'" onblur="this.style.background='rgba(255,255,255,.15)'">
+  </div>
+</nav>
+
+<div class="main">
+
+<!-- ══ WEIGHT TIER KEY ══ -->
+<div class="tier-key">
+  <span style="font-size:11px;font-weight:700;color:var(--muted)">WEIGHT TIERS:</span>
+  <span class="tier-chip" style="background:var(--w1-bg);color:var(--w1-dk)"><span class="tier-dot" style="background:var(--w1)"></span>2–3g</span>
+  <span class="tier-chip" style="background:var(--w2-bg);color:var(--w2-dk)"><span class="tier-dot" style="background:var(--w2)"></span>4–5g</span>
+  <span class="tier-chip" style="background:var(--w3-bg);color:var(--w3-dk)"><span class="tier-dot" style="background:var(--w3)"></span>6–7g</span>
+  <span class="tier-chip" style="background:var(--w4-bg);color:var(--w4-dk)"><span class="tier-dot" style="background:var(--w4)"></span>8–10g</span>
+  <span class="tier-chip" style="background:var(--w5-bg);color:var(--w5-dk)"><span class="tier-dot" style="background:var(--w5)"></span>11–14g</span>
+  <span class="tier-chip" style="background:var(--w6-bg);color:var(--w6-dk)"><span class="tier-dot" style="background:var(--w6)"></span>15g+</span>
+  <span style="margin-left:auto;font-size:11px;font-weight:700;color:var(--blue)" id="grand-total-label">Total: 0 BDs</span>
+</div>
+
+<!-- ══ ONLINE BAR ══ -->
+<div id="online-bar" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:8px 14px;margin-bottom:10px;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px">
+  <span style="font-weight:700;color:var(--muted);white-space:nowrap">🟢 ONLINE NOW · </span>
+  <div id="online-chips" style="display:flex;gap:5px;flex-wrap:wrap"></div>
+  <span style="margin-left:auto;font-size:10px;color:var(--muted)" id="last-update-lbl"></span>
+</div>
+
+
+
+<!-- ══ TIER LOCATION MODAL ══ -->
+<div id="tier-modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:flex-start;justify-content:center;padding:50px 14px 20px;overflow-y:auto">
+  <div style="background:var(--surface);border-radius:12px;width:100%;max-width:520px;box-shadow:0 16px 48px rgba(0,0,0,.25)">
+    <div id="tier-modal-head" style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div id="tier-modal-title" style="font-size:16px;font-weight:700"></div>
+        <div id="tier-modal-sub" style="font-size:11px;color:var(--muted);margin-top:2px"></div>
+      </div>
+      <button type="button" onclick="closeTierModal()" style="width:30px;height:30px;border-radius:50%;border:none;background:var(--bg);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-family:var(--font)">✕</button>
+    </div>
+    <div id="tier-modal-body" style="padding:14px 18px;max-height:65vh;overflow-y:auto"></div>
+    <div style="padding:10px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end">
+      <button type="button" class="fb-btn ghost" onclick="closeTierModal()">Close · ပိတ်ရန်</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADD ENTRY PAGE ══ -->
+<div id="page-entry">
+  <div class="form-card">
+    <div class="form-title">➕ Add / update stock entry <span style="font-size:12px;color:var(--muted);font-weight:400">ကင်းပြားငယ်ထည့်ရန်</span></div>
+
+    <!-- Auto date/time -->
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:7px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r);padding:7px 12px;font-size:13px;font-weight:600;color:var(--text);flex:1;min-width:160px">
+        📅 <span id="adt-date"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:7px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r);padding:7px 12px;font-size:13px;font-weight:600;color:var(--text);flex:1;min-width:120px">
+        ⏰ <span id="adt-time"></span>
+      </div>
+      <input type="hidden" id="f-date">
+      <input type="hidden" id="f-time">
+    </div>
+    <div class="form-row">
+      <div class="flabel">Morph / Color<br><span style="font-size:10px;text-transform:none;letter-spacing:0">အရောင် / မော်ဖ်</span></div>
+      <div>
+        <!-- Quick select buttons -->
+        <div style="margin-bottom:8px">
+          <div style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.05em;margin-bottom:5px">QUICK SELECT · လျင်မြန်စွာရွေးချယ်ရန်</div>
+          <!-- Standard -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Standard:</span>
+            <button type="button" class="morph-qbtn" onclick="setMorph('UC')">UC</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('SM')">SM</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('F')">F</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('R')">R</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('BB')">BB</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('LB')">LB</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('D')">D</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('P')">P</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('Y')">Y</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('HC')">HC</button>
+          </div>
+          <!-- Trans -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Trans (T):</span>
+            <button type="button" class="morph-qbtn qbtn-t" onclick="setMorph('T-UC')">T-UC</button>
+            <button type="button" class="morph-qbtn qbtn-t" onclick="setMorph('T-MALE')">T-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-t" onclick="setMorph('T-FEMALE')">T-FEMALE</button>
+          </div>
+          <!-- Zero -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Zero (Z):</span>
+            <button type="button" class="morph-qbtn qbtn-z" onclick="setMorph('Z-UC')">Z-UC</button>
+            <button type="button" class="morph-qbtn qbtn-z" onclick="setMorph('Z-MALE')">Z-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-z" onclick="setMorph('Z-FEMALE')">Z-FEMALE</button>
+            <button type="button" class="morph-qbtn qbtn-hz" onclick="setMorph('HZ-MALE')">HZ-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-hz" onclick="setMorph('HZ-FEMALE')">HZ-FEMALE</button>
+          </div>
+          <!-- TB -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Trans BB (TB):</span>
+            <button type="button" class="morph-qbtn qbtn-tb" onclick="setMorph('TB-UC')">TB-UC</button>
+            <button type="button" class="morph-qbtn qbtn-tb" onclick="setMorph('TB-MALE')">TB-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-tb" onclick="setMorph('TB-FEMALE')">TB-FEMALE</button>
+          </div>
+          <!-- DR / HDR -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Dark Red (DR/HDR):</span>
+            <button type="button" class="morph-qbtn qbtn-dr" onclick="setMorph('DR-UC')">DR-UC</button>
+            <button type="button" class="morph-qbtn qbtn-dr" onclick="setMorph('DR-MALE')">DR-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-dr" onclick="setMorph('DR-FEMALE')">DR-FEMALE</button>
+            <button type="button" class="morph-qbtn qbtn-hdr" onclick="setMorph('HDR-UC')">HDR-UC</button>
+            <button type="button" class="morph-qbtn qbtn-hdr" onclick="setMorph('HDR-MALE')">HDR-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-hdr" onclick="setMorph('HDR-FEMALE')">HDR-FEMALE</button>
+          </div>
+          <!-- Health -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Health:</span>
+            <button type="button" class="morph-qbtn qbtn-ok"   onclick="setMorph('SICK-OK')">SICK-OK</button>
+            <button type="button" class="morph-qbtn qbtn-ok"   onclick="setMorph('SKY-OK')">SKY-OK</button>
+            <button type="button" class="morph-qbtn qbtn-ok"   onclick="setMorph('TAIL-OK')">TAIL-OK</button>
+            <button type="button" class="morph-qbtn qbtn-warn" onclick="setMorph('SICK')">SICK</button>
+            <button type="button" class="morph-qbtn qbtn-warn" onclick="setMorph('SKY')">SKY</button>
+            <button type="button" class="morph-qbtn qbtn-warn" onclick="setMorph('TAIL')">TAIL</button>
+          </div>
+        </div>
+        <input class="finput" id="f-morph" list="morph-list" placeholder="Or type a morph name..." style="margin-bottom:6px">
+        <datalist id="morph-list">
+          <!-- STANDARD -->
+          <option value="UC">UC — Uncut</option>
+          <option value="SM">SM — Small</option>
+          <option value="F">F — Fancy</option>
+          <option value="R">R — Red</option>
+          <option value="BB">BB — Blue Bar</option>
+          <option value="LB">LB — Leatherback</option>
+          <option value="D">D — Dunner</option>
+          <option value="P">P — Pastel</option>
+          <option value="Y">Y — Yellow</option>
+          <option value="HC">HC — Handicap</option>
+          <!-- TRANSLUCENT -->
+          <option value="T-UC">T-UC — Trans Uncut</option>
+          <option value="T-MALE">T-MALE — Trans Male</option>
+          <option value="T-FEMALE">T-FEMALE — Trans Female</option>
+          <!-- ZERO -->
+          <option value="Z-UC">Z-UC — Zero Uncut</option>
+          <option value="Z-MALE">Z-MALE — Zero Male</option>
+          <option value="Z-FEMALE">Z-FEMALE — Zero Female</option>
+          <!-- HET ZERO -->
+          <option value="HZ-MALE">HZ-MALE — HET Zero Male</option>
+          <option value="HZ-FEMALE">HZ-FEMALE — HET Zero Female</option>
+          <!-- TRANSLUCENT BLUE BAR -->
+          <option value="TB-UC">TB-UC — Trans Blue Bar Uncut</option>
+          <option value="TB-MALE">TB-MALE — Trans Blue Bar Male</option>
+          <option value="TB-FEMALE">TB-FEMALE — Trans Blue Bar Female</option>
+          <!-- DARK RED -->
+          <option value="DR-UC">DR-UC — Dark Red Uncut</option>
+          <option value="DR-MALE">DR-MALE — Dark Red Male</option>
+          <option value="DR-FEMALE">DR-FEMALE — Dark Red Female</option>
+          <!-- HET DARK RED -->
+          <option value="HDR-UC">HDR-UC — HET Dark Red Uncut</option>
+          <option value="HDR-MALE">HDR-MALE — HET Dark Red Male</option>
+          <option value="HDR-FEMALE">HDR-FEMALE — HET Dark Red Female</option>
+          <!-- HEALTH FLAGS -->
+          <option value="SICK-OK">SICK-OK — Sick but recovering</option>
+          <option value="SKY-OK">SKY-OK — Skinny but OK</option>
+          <option value="TAIL-OK">TAIL-OK — Tail issue but OK</option>
+          <option value="SKY">SKY — Skinny</option>
+          <option value="SICK">SICK — Sick</option>
+          <option value="TAIL">TAIL — Tail issue</option>
+        </datalist>
+        <input class="finput" id="f-notes" placeholder="Notes (optional) · မှတ်ချက်" style="font-size:12px">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="flabel">Location<br><span style="font-size:10px;text-transform:none;letter-spacing:0">တည်နေရာ</span></div>
+      <div style="display:flex;gap:8px">
+        <select class="finput fselect" id="f-row" style="flex:1">
+          <option value="">Row…</option>
+          <option value="1">Row 1</option><option value="2">Row 2</option>
+          <option value="3">Row 3</option><option value="4">Row 4</option>
+          <option value="5">Row 5</option><option value="6">Row 6</option>
+          <option value="24">Row 24</option><option value="25">Row 25</option>
+          <option value="26">Row 26</option><option value="27">Row 27</option>
+          <option value="28">Row 28</option>
+        </select>
+        <select class="finput fselect" id="f-subrow" style="flex:1">
+          <option value="">Sub-row…</option>
+          <option value="A">A</option><option value="B">B</option>
+          <option value="C">C</option><option value="D">D</option>
+          <option value="E">E</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="flabel">Count per<br>weight tier<br><span style="font-size:10px;text-transform:none;letter-spacing:0">အလေးချိန်အလိုက်</span></div>
+      <div>
+        <div class="tier-inputs">
+          <div class="tier-inp-wrap" style="border-color:var(--w1)">
+            <div class="tier-inp-header" style="background:var(--w1-bg);color:var(--w1-dk)"><span>🔵</span>2–3g</div>
+            <div class="tier-inp-body"><input type="number" id="t1" min="0" placeholder="0" oninput="updateTotal()"></div>
+          </div>
+          <div class="tier-inp-wrap" style="border-color:var(--w2)">
+            <div class="tier-inp-header" style="background:var(--w2-bg);color:var(--w2-dk)"><span>🟠</span>4–5g</div>
+            <div class="tier-inp-body"><input type="number" id="t2" min="0" placeholder="0" oninput="updateTotal()"></div>
+          </div>
+          <div class="tier-inp-wrap" style="border-color:var(--w3)">
+            <div class="tier-inp-header" style="background:var(--w3-bg);color:var(--w3-dk)"><span>🟡</span>6–7g</div>
+            <div class="tier-inp-body"><input type="number" id="t3" min="0" placeholder="0" oninput="updateTotal()"></div>
+          </div>
+          <div class="tier-inp-wrap" style="border-color:var(--w4)">
+            <div class="tier-inp-header" style="background:var(--w4-bg);color:var(--w4-dk)"><span>🟢</span>8–10g</div>
+            <div class="tier-inp-body"><input type="number" id="t4" min="0" placeholder="0" oninput="updateTotal()"></div>
+          </div>
+          <div class="tier-inp-wrap" style="border-color:var(--w5)">
+            <div class="tier-inp-header" style="background:var(--w5-bg);color:var(--w5-dk)"><span>🩷</span>11–14g</div>
+            <div class="tier-inp-body"><input type="number" id="t5" min="0" placeholder="0" oninput="updateTotal()"></div>
+          </div>
+          <div class="tier-inp-wrap" style="border-color:var(--w6)">
+            <div class="tier-inp-header" style="background:var(--w6-bg);color:var(--w6-dk)"><span>🟣</span>15g+</div>
+            <div class="tier-inp-body"><input type="number" id="t6" min="0" placeholder="0" oninput="updateTotal()"></div>
+          </div>
+        </div>
+        <div style="text-align:right;font-size:13px;color:var(--muted)">Entry total: <strong id="entry-total" style="color:var(--blue);font-size:16px">0</strong></div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid var(--border);margin-top:8px">
+      <button type="button" class="fb-btn ghost" onclick="clearForm()">Clear · ဖျက်ရန်</button>
+      <button type="button" class="fb-btn" onclick="saveEntry()">💾 Save entry · သိမ်းရန်</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ALL STOCK PAGE ══ -->
+<div id="page-stock" style="display:none">
+  <div class="form-card" style="padding:12px">
+    <div class="toolbar">
+      <input class="search-inp" id="search" placeholder="🔍 Search morph, location..." oninput="renderStock()">
+      <select class="finput fselect" id="filter-morph" onchange="renderStock()" style="width:auto;padding:7px 28px 7px 10px;font-size:12px">
+        <option value="">All morphs</option>
+      </select>
+      <button type="button" class="fb-btn green" onclick="exportCSV()">⬇ Export CSV</button>
+      <button type="button" class="fb-btn" onclick="syncAll()" style="background:#42b72a">☁️ Sync to Sheet</button>
+      <button type="button" class="fb-btn ghost" onclick="showPage('entry')">➕ Add new</button>
+    </div>
+    <div class="stock-table-wrap">
+      <table>
+        <thead><tr>
+          <th>Morph</th><th>Location</th>
+          <th style="background:var(--w1-bg);color:var(--w1-dk)">2–3g</th>
+          <th style="background:var(--w2-bg);color:var(--w2-dk)">4–5g</th>
+          <th style="background:var(--w3-bg);color:var(--w3-dk)">6–7g</th>
+          <th style="background:var(--w4-bg);color:var(--w4-dk)">8–10g</th>
+          <th style="background:var(--w5-bg);color:var(--w5-dk)">11–14g</th>
+          <th style="background:var(--w6-bg);color:var(--w6-dk)">15g+</th>
+          <th>Total</th><th>Notes</th><th>Date · Time</th><th></th>
+        </tr></thead>
+        <tbody id="stock-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SUMMARY PAGE ══ -->
+<div id="page-summary" style="display:none">
+  <div class="form-card">
+    <div class="form-title">📊 Stock summary by morph <span style="font-size:12px;color:var(--muted);font-weight:400">မော်ဖ်အလိုက်အကျဉ်းချုပ်</span></div>
+    <div class="morph-sum-grid" id="morph-grid"></div>
+  </div>
+  <div class="form-card" style="margin-top:10px">
+    <div class="form-title">📦 Total by weight tier <span style="font-size:12px;color:var(--muted);font-weight:400">အလေးချိန်အလိုက်</span></div>
+    <div id="tier-summary"></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── AUTO DATE / TIME ─────────────────────────────────────────
+function pad(n){return String(n).padStart(2,'0');}
+function updateDateTime(){
+  var n=new Date();
+  var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var dateStr=n.toISOString().slice(0,10);
+  var timeStr=pad(n.getHours())+':'+pad(n.getMinutes());
+  var dateLbl=days[n.getDay()]+' '+n.getDate()+' '+months[n.getMonth()]+' '+n.getFullYear();
+  var dateEl=document.getElementById('adt-date');
+  var timeEl=document.getElementById('adt-time');
+  var fDate=document.getElementById('f-date');
+  var fTime=document.getElementById('f-time');
+  if(dateEl) dateEl.textContent=dateLbl;
+  if(timeEl) timeEl.textContent=timeStr;
+  if(fDate)  fDate.value=dateStr;
+  if(fTime)  fTime.value=timeStr;
+}
+updateDateTime();
+setInterval(updateDateTime,30000);
+
+
+function load(){try{var d=localStorage.getItem('srr2_baby_bd');return d?JSON.parse(d):{entries:[],nextId:1};}catch(e){return{entries:[],nextId:1};}}
+function save(){localStorage.setItem('srr2_baby_bd',JSON.stringify(DATA));}
+var DATA=load();
+
+var TIERS=['2–3g','4–5g','6–7g','8–10g','11–14g','15g+'];
+var TIER_KEYS=['t1','t2','t3','t4','t5','t6'];
+var TIER_CLS=['w1','w2','w3','w4','w5','w6'];
+var TIER_ICONS=['🔵','🟠','🟡','🟢','🩷','🟣'];
+
+// ── HELPERS ───────────────────────────────────────────────────
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function showToast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+function todayStr(){return new Date().toISOString().slice(0,10);}
+
+function setMorph(val){
+  document.getElementById('f-morph').value=val;
+  // Highlight selected button
+  document.querySelectorAll('.morph-qbtn').forEach(function(b){
+    b.classList.toggle('selected', b.textContent===val);
+  });
+}
+
+
+function updateTotal(){
+  var t=0;
+  TIER_KEYS.forEach(function(k){t+=parseInt(document.getElementById(k).value)||0;});
+  document.getElementById('entry-total').textContent=t.toLocaleString();
+}
+
+function clearForm(){
+  document.getElementById('f-morph').value='';
+  document.getElementById('f-notes').value='';
+  document.getElementById('f-row').value='';
+  document.getElementById('f-subrow').value='';
+  TIER_KEYS.forEach(function(k){document.getElementById(k).value='';});
+  document.getElementById('entry-total').textContent='0';
+  document.querySelectorAll('.morph-qbtn').forEach(function(b){b.classList.remove('selected');});
+}
+
+function saveEntry(){
+  var morph=(document.getElementById('f-morph').value||'').trim().toUpperCase();
+  if(!morph){showToast('⚠️ Enter a morph / color first');return;}
+  var tiers=TIER_KEYS.map(function(k){return parseInt(document.getElementById(k).value)||0;});
+  var total=tiers.reduce(function(a,b){return a+b;},0);
+  if(total===0){showToast('⚠️ Enter at least one count');return;}
+  var row=document.getElementById('f-row').value;
+  var subrow=document.getElementById('f-subrow').value;
+  var loc=row&&subrow?row+subrow:row?'Row '+row:subrow||'';
+  DATA.entries.push({
+    id:DATA.nextId++,
+    morph:morph,
+    loc:loc,
+    notes:document.getElementById('f-notes').value.trim(),
+    tiers:tiers,
+    total:total,
+    date:document.getElementById('f-date').value||todayStr(),
+    time:document.getElementById('f-time').value||''
+  });
+  save();
+  var savedEntry = DATA.entries[DATA.entries.length-1];
+  clearForm();
+  renderAll();
+  showToast('✅ Entry saved · '+morph+(loc?' @ '+loc:'')+' — '+total+' BDs');
+  pushEntry(savedEntry);
+}
+
+function deleteEntry(id){
+  DATA.entries=DATA.entries.filter(function(e){return e.id!==id;});
+  save(); renderAll(); showToast('🗑 Entry deleted');
+  pushDelete(id);
+}
+
+// ── RENDER ALL ────────────────────────────────────────────────
+function renderAll(){
+  renderSummaryStrip();
+  renderStock();
+  renderMorphSummary();
+  updateMorphFilter();
+}
+
+// ── SUMMARY STRIP ─────────────────────────────────────────────
+function renderSummaryStrip(){
+  var totals=[0,0,0,0,0,0], grand=0;
+  DATA.entries.forEach(function(e){
+    e.tiers.forEach(function(v,i){totals[i]+=v; grand+=v;});
+  });
+  document.getElementById('grand-total-label').textContent='Total: '+grand.toLocaleString()+' BDs';
+  var html='';
+  TIERS.forEach(function(t,i){
+    html+='<div class="sum-card w'+(i+1)+'" onclick="openTierModal('+i+')" style="cursor:pointer" title="Click to see locations">'
+      +'<div class="sum-val" style="color:var(--w'+(i+1)+'-dk)">'+totals[i].toLocaleString()+'</div>'
+      +'<div class="sum-lbl">'+TIER_ICONS[i]+' '+t+'</div>'
+      +'<div style="font-size:9px;color:var(--muted);margin-top:3px">📍 tap for locations</div>'
+      +'</div>';
+  });
+  html+='<div class="sum-card total"><div class="sum-val" style="color:var(--blue)">'+grand.toLocaleString()+'</div><div class="sum-lbl">🐉 TOTAL</div></div>';
+  document.getElementById('sum-strip').innerHTML=html;
+}
+
+// ── TIER LOCATION MODAL ───────────────────────────────────────
+function openTierModal(tierIdx){
+  var tierName=TIERS[tierIdx];
+  var tierIcon=TIER_ICONS[tierIdx];
+  var tierCls=TIER_CLS[tierIdx];
+
+  // Gather all entries that have this tier > 0
+  var entries=DATA.entries.filter(function(e){return (e.tiers[tierIdx]||0)>0;});
+
+  // Sort by count descending
+  entries=entries.slice().sort(function(a,b){return b.tiers[tierIdx]-a.tiers[tierIdx];});
+
+  var total=entries.reduce(function(sum,e){return sum+(e.tiers[tierIdx]||0);},0);
+
+  // Set header
+  var head=document.getElementById('tier-modal-head');
+  head.style.background='var(--w'+(tierIdx+1)+'-bg)';
+  document.getElementById('tier-modal-title').innerHTML=tierIcon+' <span style="color:var(--w'+(tierIdx+1)+'-dk)">'+tierName+' — Location Breakdown</span>';
+  document.getElementById('tier-modal-sub').textContent=entries.length+' location'+(entries.length!==1?'s':'')+' · '+total.toLocaleString()+' BDs total';
+
+  if(!entries.length){
+    document.getElementById('tier-modal-body').innerHTML='<div class="empty"><div class="empty-ico">📦</div><div>No entries for this weight tier yet</div></div>';
+  } else {
+    var html='';
+
+    // Group by morph for easy reading
+    var byMorph={};
+    entries.forEach(function(e){
+      if(!byMorph[e.morph]) byMorph[e.morph]=[];
+      byMorph[e.morph].push(e);
+    });
+
+    Object.keys(byMorph).sort().forEach(function(morph){
+      var rows=byMorph[morph];
+      var morphTotal=rows.reduce(function(s,e){return s+(e.tiers[tierIdx]||0);},0);
+      html+='<div style="margin-bottom:14px">';
+      html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">'
+        +'<span class="morph-tag">'+esc(morph)+'</span>'
+        +'<span style="font-size:12px;font-weight:700;color:var(--w'+(tierIdx+1)+'-dk)">'+morphTotal+' total</span>'
+        +'</div>';
+      rows.forEach(function(e){
+        var pct=total?Math.round(e.tiers[tierIdx]/total*100):0;
+        html+='<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg);border-radius:var(--r);margin-bottom:5px;border-left:3px solid var(--w'+(tierIdx+1)+')">'
+          +'<div style="width:50px;font-size:12px;font-weight:700;font-family:monospace;color:var(--muted)">'+esc(e.loc||'—')+'</div>'
+          +'<div style="flex:1;background:#e0e0e0;border-radius:10px;height:16px;overflow:hidden">'
+          +'<div style="height:100%;border-radius:10px;background:var(--w'+(tierIdx+1)+');width:'+Math.max(pct,3)+'%;display:flex;align-items:center;padding-left:6px">'
+          +(pct>10?'<span style="font-size:9px;font-weight:700;color:var(--w'+(tierIdx+1)+'-dk)">'+pct+'%</span>':'')
+          +'</div></div>'
+          +'<div style="width:40px;text-align:right;font-size:14px;font-weight:800;color:var(--w'+(tierIdx+1)+'-dk)">'+e.tiers[tierIdx]+'</div>'
+          +(e.notes?'<div style="font-size:10px;color:var(--muted);max-width:80px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis" title="'+esc(e.notes)+'">'+esc(e.notes)+'</div>':'')
+          +'</div>';
+      });
+      html+='</div>';
+    });
+
+    // Grand total bar
+    html+='<div style="border-top:1px solid var(--border);padding-top:10px;display:flex;align-items:center;justify-content:space-between">'
+      +'<span style="font-size:12px;font-weight:700;color:var(--muted)">GRAND TOTAL</span>'
+      +'<span style="font-size:20px;font-weight:800;color:var(--w'+(tierIdx+1)+'-dk)">'+total.toLocaleString()+' BDs</span>'
+      +'</div>';
+
+    document.getElementById('tier-modal-body').innerHTML=html;
+  }
+
+  var ov=document.getElementById('tier-modal-overlay');
+  ov.style.display='flex';
+  ov.scrollTop=0;
+}
+
+function closeTierModal(){
+  document.getElementById('tier-modal-overlay').style.display='none';
+}
+// Close on backdrop click
+document.getElementById('tier-modal-overlay').addEventListener('click',function(e){
+  if(e.target===this) closeTierModal();
+});
+
+// ── STOCK TABLE ───────────────────────────────────────────────
+function renderStock(){
+  var q=(document.getElementById('search').value||'').toLowerCase();
+  var fm=(document.getElementById('filter-morph').value||'').toLowerCase();
+  var entries=DATA.entries.filter(function(e){
+    if(fm&&(e.morph||'').toLowerCase()!==fm) return false;
+    if(q&&!(e.morph||'').toLowerCase().includes(q)&&!(e.loc||'').toLowerCase().includes(q)&&!(e.notes||'').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if(!entries.length){
+    document.getElementById('stock-tbody').innerHTML='<tr><td colspan="12"><div class="empty"><div class="empty-ico">📦</div><div>No entries yet — add some stock!</div></div></td></tr>';
+    return;
+  }
+  var html='';
+  entries.forEach(function(e){
+    html+='<tr>'
+      +'<td><span class="morph-tag">'+esc(e.morph)+'</span></td>'
+      +'<td class="loc-cell">'+esc(e.loc||'—')+'</td>';
+    e.tiers.forEach(function(v,i){
+      html+='<td class="wt-cell '+TIER_CLS[i]+'">'+(v>0?v:'<span class="empty">—</span>')+'</td>';
+    });
+    html+='<td class="row-total">'+e.total+'</td>'
+      +'<td style="font-size:11px;color:var(--muted)">'+esc(e.notes||'')+'</td>'
+      +'<td style="font-size:10px;color:var(--muted);white-space:nowrap">'+esc(e.date||'')+(e.time?' <span style="font-weight:600">'+esc(e.time)+'</span>':'')+'</td>'
+      +'<td><button class="del-btn" onclick="deleteEntry('+e.id+')" title="Delete">✕</button></td>'
+      +'</tr>';
+  });
+  // Totals row
+  var totals=[0,0,0,0,0,0], grand=0;
+  entries.forEach(function(e){e.tiers.forEach(function(v,i){totals[i]+=v;grand+=v;});});
+  html+='<tr style="background:#f8f9fa;font-weight:700">'
+    +'<td colspan="2" style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em">TOTAL ('+entries.length+' entries)</td>';
+  totals.forEach(function(v,i){html+='<td class="wt-cell '+TIER_CLS[i]+'" style="font-weight:800">'+v+'</td>';});
+  html+='<td class="row-total" style="font-size:14px">'+grand+'</td><td colspan="3"></td></tr>';
+  document.getElementById('stock-tbody').innerHTML=html;
+}
+
+function updateMorphFilter(){
+  var morphs={};
+  DATA.entries.forEach(function(e){morphs[e.morph]=1;});
+  var opts='<option value="">All morphs</option>';
+  Object.keys(morphs).sort().forEach(function(m){opts+='<option value="'+esc(m.toLowerCase())+'">'+esc(m)+'</option>';});
+  document.getElementById('filter-morph').innerHTML=opts;
+}
+
+// ── MORPH SUMMARY ─────────────────────────────────────────────
+function renderMorphSummary(){
+  var byMorph={};
+  DATA.entries.forEach(function(e){
+    if(!byMorph[e.morph]) byMorph[e.morph]={tiers:[0,0,0,0,0,0],total:0,locs:[]};
+    e.tiers.forEach(function(v,i){byMorph[e.morph].tiers[i]+=v;byMorph[e.morph].total+=v;});
+    if(e.loc) byMorph[e.morph].locs.push(e.loc);
+  });
+  var sorted=Object.keys(byMorph).sort(function(a,b){return byMorph[b].total-byMorph[a].total;});
+  if(!sorted.length){
+    document.getElementById('morph-grid').innerHTML='<div class="empty"><div class="empty-ico">📊</div><div>No data yet</div></div>';
+    document.getElementById('tier-summary').innerHTML='';
+    return;
+  }
+  var html='';
+  sorted.forEach(function(m){
+    var d=byMorph[m];
+    var chips=d.tiers.map(function(v,i){
+      if(!v) return '';
+      return'<span class="mst-chip" style="background:var(--w'+(i+1)+'-bg);color:var(--w'+(i+1)+'-dk)">'+TIER_ICONS[i]+' '+v+'</span>';
+    }).join('');
+    html+='<div class="morph-sum-card">'
+      +'<div class="morph-sum-name"><span class="morph-tag">'+esc(m)+'</span>'+(d.locs.length?'<span style="font-size:10px;color:var(--muted)">'+d.locs.slice(0,3).join(', ')+(d.locs.length>3?'…':'')+'</span>':'')+'</div>'
+      +'<div class="morph-sum-tiers">'+chips+'</div>'
+      +'<div class="morph-total-lbl">Total · စုစုပေါင်း</div>'
+      +'<div class="morph-total-val">'+d.total.toLocaleString()+'</div>'
+      +'</div>';
+  });
+  document.getElementById('morph-grid').innerHTML=html;
+
+  // Tier totals bar
+  var tierTotals=[0,0,0,0,0,0], grand=0;
+  DATA.entries.forEach(function(e){e.tiers.forEach(function(v,i){tierTotals[i]+=v;grand+=v;});});
+  var tierHtml='<div style="display:flex;flex-direction:column;gap:8px">';
+  TIERS.forEach(function(t,i){
+    var pct=grand?Math.round(tierTotals[i]/grand*100):0;
+    tierHtml+='<div style="display:flex;align-items:center;gap:10px">'
+      +'<div style="width:80px;font-size:12px;font-weight:700;color:var(--w'+(i+1)+'-dk)">'+TIER_ICONS[i]+' '+t+'</div>'
+      +'<div style="flex:1;background:#f0f2f5;border-radius:20px;height:20px;overflow:hidden">'
+      +'<div style="height:100%;border-radius:20px;background:var(--w'+(i+1)+');transition:width .4s;width:'+pct+'%;display:flex;align-items:center;padding-left:8px">'
+      +(pct>8?'<span style="font-size:10px;font-weight:700;color:var(--w'+(i+1)+'-dk)">'+pct+'%</span>':'')
+      +'</div></div>'
+      +'<div style="width:55px;text-align:right;font-size:13px;font-weight:700;color:var(--w'+(i+1)+'-dk)">'+tierTotals[i].toLocaleString()+'</div>'
+      +'</div>';
+  });
+  tierHtml+='<div style="display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);padding-top:8px;margin-top:4px">'
+    +'<div style="width:80px;font-size:12px;font-weight:800;color:var(--blue)">🐉 TOTAL</div>'
+    +'<div style="flex:1"></div>'
+    +'<div style="width:55px;text-align:right;font-size:16px;font-weight:800;color:var(--blue)">'+grand.toLocaleString()+'</div>'
+    +'</div></div>';
+  document.getElementById('tier-summary').innerHTML=tierHtml;
+}
+
+// ── PAGE SWITCHER ─────────────────────────────────────────────
+function showPage(p){
+  ['entry','stock','summary'].forEach(function(pg){
+    document.getElementById('page-'+pg).style.display=pg===p?'block':'none';
+    document.getElementById('tab-'+pg).classList.toggle('active',pg===p);
+  });
+  if(p==='stock') renderStock();
+  if(p==='summary') renderMorphSummary();
+}
+
+// ── EXPORT CSV ────────────────────────────────────────────────
+function exportCSV(){
+  var rows=[['Date','Time','Morph','Location','2-3g','4-5g','6-7g','8-10g','11-14g','15g+','Total','Notes']];
+  DATA.entries.forEach(function(e){
+    rows.push([e.date,e.time||'',e.morph,e.loc||''].concat(e.tiers).concat([e.total,e.notes||'']));
+  });
+  var csv=rows.map(function(r){return r.map(function(v){return'"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+  var a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='SRR2_BabyBD_'+todayStr()+'.csv';a.click();
+  showToast('✅ CSV exported!');
+}
+
+// ── GOOGLE SHEETS LIVE SYNC ──────────────────────────────────
+var SHEET_URL  = 'https://script.google.com/macros/s/AKfycbwfwPWFBpHfFc2KmA2S5Q5_5qVCucdjx0ScJMCBUn0wlcq4vZNcMU8upZH6i9ZR6wZksw/exec';
+var POLL_MS    = 20000;
+var pollTimer  = null;
+var lastMod    = '';
+var myName     = localStorage.getItem('srr2_bd_name')||'';
+
+function onNameChange(){
+  myName = document.getElementById('my-name-inp').value.trim();
+  if(myName) localStorage.setItem('srr2_bd_name', myName);
+}
+
+function setPill(label,bg,border){
+  var el=document.getElementById('sync-pill'); if(!el) return;
+  el.textContent=label; el.style.background=bg; el.style.borderColor=border;
+}
+function pillOk()     { setPill('⬤ Live · Synced','#42b72a','#36a420'); }
+function pillLoad()   { setPill('⬤ Loading…','#f7b928','#d97706'); }
+function pillSaving() { setPill('⬤ Saving…','#f7b928','#d97706'); }
+function pillOff()    { setPill('⬤ Offline','#6b7280','#4b5563'); }
+
+function updateOnlineBar(onlineUsers){
+  var bar   = document.getElementById('online-bar');
+  var chips = document.getElementById('online-chips');
+  if(!bar || !chips) return;
+  if(!onlineUsers || !onlineUsers.length){ bar.style.display='none'; return; }
+  bar.style.display='flex';
+  chips.innerHTML = onlineUsers.map(function(u){
+    var isMe = u===myName;
+    return '<span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:'+(isMe?'#1877f2':'#e7f3ff')+';color:'+(isMe?'#fff':'#1877f2')+';border:1px solid '+(isMe?'#166fe5':'#b3d4ff')+'">👤 '+u+(isMe?' (you)':'')+'</span>';
+  }).join('');
+}
+
+// Mark this user as active in Sheet
+function pingPresence(){
+  if(!SHEET_URL||!myName) return;
+  fetch(SHEET_URL+'?action=ping&name='+encodeURIComponent(myName)+'&t='+Date.now())
+    .catch(function(){});
+}
+
+// Load all from Sheet
+function loadFromSheet(){
+  if(!SHEET_URL){ pillOff(); hideLoading(); renderAll(); return; }
+  pillLoad();
+  fetch(SHEET_URL+'?action=get_all&t='+Date.now())
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d.status==='ok'){
+        if(d.entries && d.entries.length){
+          DATA.entries = d.entries;
+          DATA.nextId  = Math.max.apply(null, d.entries.map(function(e){return Number(e.id)||0;}))+1;
+          save(); renderAll();
+        }
+        lastMod = d.lastModified||'';
+        updateOnlineBar(d.onlineUsers||[]);
+        var lu=document.getElementById('last-update-lbl');
+        if(lu&&d.lastModified) lu.textContent='Updated: '+String(d.lastModified).slice(11,16);
+        pillOk();
+      } else { pillOk(); }
+      hideLoading();
+    })
+    .catch(function(){ pillOff(); hideLoading(); renderAll(); });
+}
+
+function hideLoading(){
+  var el=document.getElementById('loading-overlay'); if(el) el.style.display='none';
+}
+
+// Poll every 20s for changes
+function startPolling(){
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(function(){
+    if(!SHEET_URL) return;
+    fetch(SHEET_URL+'?action=get_all&t='+Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d.status==='ok'){
+          updateOnlineBar(d.onlineUsers||[]);
+          var lu=document.getElementById('last-update-lbl');
+          if(lu&&d.lastModified) lu.textContent='Updated: '+String(d.lastModified).slice(11,16);
+          if(d.lastModified && d.lastModified!==lastMod){
+            // Someone else made changes — reload
+            DATA.entries=d.entries||[];
+            DATA.nextId=DATA.entries.length?Math.max.apply(null,DATA.entries.map(function(e){return Number(e.id)||0;}))+1:1;
+            lastMod=d.lastModified;
+            save(); renderAll(); pillOk();
+            showToast('🔄 Stock updated by a colleague · ဒေတာအသစ်ရောက်ပြီ',3000);
+          } else { pillOk(); }
+        }
+      })
+      .catch(function(){ pillOff(); });
+    pingPresence();
+  }, POLL_MS);
+}
+
+// Push one entry via GET
+function pushEntry(entry){
+  if(!SHEET_URL) return;
+  pillSaving();
+  var url=SHEET_URL+'?action=save&payload='+encodeURIComponent(JSON.stringify(entry))+'&editor='+encodeURIComponent(myName||'Unknown');
+  fetch(url)
+    .then(function(r){ return r.json(); })
+    .then(function(d){ lastMod=d.lastModified||lastMod; pillOk(); })
+    .catch(function(){ pillOff(); });
+}
+
+// Push delete
+function pushDelete(id){
+  if(!SHEET_URL) return;
+  fetch(SHEET_URL,{method:'POST',body:JSON.stringify({action:'delete',id:id,editor:myName||'Unknown'})})
+    .then(function(r){ return r.json(); })
+    .then(function(d){ lastMod=d.lastModified||lastMod; pillOk(); })
+    .catch(function(){ pillOff(); });
+}
+
+// Full sync all
+function syncAll(){
+  if(!SHEET_URL){ showToast('⚠️ No Sheet URL set'); return; }
+  pillSaving();
+  showToast('☁️ Syncing all entries to Sheet…');
+  fetch(SHEET_URL,{method:'POST',body:JSON.stringify({action:'sync_all',entries:DATA.entries,editor:myName||'Unknown'})})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      lastMod=d.lastModified||lastMod; pillOk();
+      showToast('✅ Synced '+DATA.entries.length+' entries to Google Sheet!');
+    })
+    .catch(function(){ pillOff(); showToast('⚠️ Sync failed — try again'); });
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function(){
+  // Restore saved name
+  if(myName){ var ni=document.getElementById('my-name-inp'); if(ni) ni.value=myName; }
+  renderAll();
+  if(SHEET_URL){
+    var lo=document.createElement('div');
+    lo.id='loading-overlay';
+    lo.style.cssText='position:fixed;inset:0;background:rgba(240,242,245,.9);z-index:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px';
+    lo.innerHTML='<div style="width:36px;height:36px;border:3px solid #dde1e7;border-top-color:#1877f2;border-radius:50%;animation:ld-spin .8s linear infinite"></div><div style="font-size:14px;font-weight:600;color:#65676b">Loading stock data… · ဒေတာဖွင့်နေသည်…</div>';
+    document.body.appendChild(lo);
+    var lds=document.createElement('style'); lds.textContent='@keyframes ld-spin{to{transform:rotate(360deg)}}'; document.head.appendChild(lds);
+    loadFromSheet();
+    startPolling();
+    setInterval(pingPresence, 60000);
+    pingPresence();
+  } else {
+    pillOff();
+  }
+});
+</script>
+</body>
+</html>
