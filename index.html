@@ -387,7 +387,7 @@ tr:hover td{background:var(--hover)}
 
     <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid var(--border);margin-top:8px">
       <button type="button" class="fb-btn ghost" onclick="clearForm()">Clear · ဖျက်ရန်</button>
-      <button type="button" class="fb-btn" onclick="saveEntry()">💾 Save entry · သိမ်းရန်</button>
+      <button type="button" class="fb-btn green" onclick="saveEntry()">☁️ Save & Sync to Sheet · သိမ်းပြီး Sync လုပ်ရန်</button>
     </div>
   </div>
 </div>
@@ -524,6 +524,8 @@ function saveEntry(){
   renderAll();
   showToast('✅ Entry saved · '+morph+(loc?' @ '+loc:'')+' — '+total+' BDs');
   pushEntry(savedEntry);
+  // Also do a full sync so Sheet is completely up to date
+  setTimeout(function(){ syncAll(); }, 500);
 }
 
 function deleteEntry(id){
