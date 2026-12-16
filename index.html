@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1877f2">
+<title>SRR2 — Baby BD Stock Tracker</title>
+<style>
+:root{
+  --blue:#1877f2;--blue-lt:#e7f3ff;--blue-dk:#166fe5;
+  --bg:#f0f2f5;--surface:#fff;--border:#dde1e7;
+  --text:#050505;--muted:#65676b;--hover:#f2f2f2;
+  --green:#42b72a;--green-dk:#1a7f37;--amber:#f7b928;--red:#fa3e3e;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans','Noto Sans Myanmar','Myanmar Text',Padauk,Arial,sans-serif;--r:8px;
+  --w1:#7dd3fc;--w1-dk:#0369a1;--w1-bg:#e0f2fe;
+  --w2:#fdba74;--w2-dk:#c2410c;--w2-bg:#fff7ed;
+  --w3:#bef264;--w3-dk:#4d7c0f;--w3-bg:#f7fee7;
+  --w4:#86efac;--w4-dk:#166534;--w4-bg:#f0fdf4;
+  --w5:#f9a8d4;--w5-dk:#9d174d;--w5-bg:#fdf2f8;
+  --w6:#c4b5fd;--w6-dk:#5b21b6;--w6-bg:#f5f3ff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{max-width:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh}
+input,select,button,textarea{font-family:var(--font)}
+
+/* NAV */
+.nav{background:var(--blue);height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;position:sticky;top:0;z-index:300;box-shadow:0 2px 6px rgba(24,119,242,.3);gap:8px}
+.nav-logo{display:flex;align-items:center;gap:9px;color:#fff;min-width:0}
+.nav-logo>div{min-width:0}
+.nav-ico{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.nav-name{font-size:15px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-sub{font-size:10px;color:rgba(255,255,255,.8)}
+#sync-pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:#42b72a;color:#fff;border:1px solid #36a420;cursor:pointer;white-space:nowrap;flex-shrink:0}
+
+/* TABS (top on computers, bottom bar on phones) */
+.tabs{background:var(--surface);border-bottom:1px solid var(--border);display:flex;justify-content:center;gap:2px;padding:0 8px;position:sticky;top:52px;z-index:290}
+.tab{padding:10px 14px;border:none;background:transparent;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;display:flex;align-items:center;gap:5px}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab small{display:none}
+
+.main{max-width:900px;margin:0 auto;padding:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06);min-width:0}
+.card-title{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.card-title span{font-size:12px;color:var(--muted);font-weight:400}
+
+/* DAILY BANNER */
+.day-banner{border-radius:var(--r);padding:10px 12px;margin-bottom:12px;border:2px solid var(--border);background:var(--surface);display:flex;gap:10px;align-items:center}
+.day-banner.todo{border-color:var(--amber);background:#fff8e6}
+.day-banner.done{border-color:var(--green);background:#eefbea}
+.day-banner b{font-size:14px}
+.day-banner .sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.day-bar{height:8px;background:#e4e6eb;border-radius:6px;overflow:hidden;margin-top:6px}
+.day-bar div{height:8px;background:var(--green)}
+
+/* SUMMARY STRIP */
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:12px}
+.sum-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 8px;text-align:center;position:relative;overflow:hidden;cursor:pointer;min-width:0}
+.sum-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px}
+.sum-card.w1::before{background:var(--w1)} .sum-card.w2::before{background:var(--w2)} .sum-card.w3::before{background:var(--w3)}
+.sum-card.w4::before{background:var(--w4)} .sum-card.w5::before{background:var(--w5)} .sum-card.w6::before{background:var(--w6)}
+.sum-card.total::before{background:var(--blue)} .sum-card.sell::before{background:var(--green)}
+.sum-val{font-size:22px;font-weight:800;line-height:1}
+.sum-lbl{font-size:10.5px;color:var(--muted);margin-top:3px;font-weight:700}
+.sum-hint{font-size:9px;color:var(--muted);margin-top:2px}
+
+/* FORM */
+.flabel{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin:12px 0 5px}
+.flabel span{text-transform:none;letter-spacing:0;font-weight:500}
+.finput{width:100%;min-width:0;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r);padding:10px 12px;font-size:16px;color:var(--text);outline:none}
+.finput:focus{border-color:var(--blue);background:#fff}
+.fselect{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2365676b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.dt-row{display:flex;gap:8px;flex-wrap:wrap}
+.dt-box{display:flex;align-items:center;gap:6px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r);padding:8px 12px;font-size:13px;font-weight:600;flex:1;min-width:130px}
+.loc-row{display:flex;gap:8px}
+.loc-row .finput{flex:1}
+.edit-note{display:none;background:#fff8e6;border:1.5px solid var(--amber);border-radius:var(--r);padding:8px 10px;font-size:12.5px;font-weight:600;margin-bottom:8px}
+.edit-note.show{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.morph-qbtn{padding:6px 10px;border-radius:20px;border:1.5px solid var(--border);background:var(--bg);font-size:12px;font-weight:700;cursor:pointer;color:var(--text);white-space:nowrap}
+.morph-qbtn:hover,.morph-qbtn.selected{border-color:var(--blue);background:var(--blue-lt);color:var(--blue)}
+.qbtn-t{border-color:#c7d2fe;color:#3730a3;background:#eef2ff}.qbtn-t.selected{background:#818cf8;color:#fff;border-color:#818cf8}
+.qbtn-z{border-color:#a5f3fc;color:#0e7490;background:#ecfeff}.qbtn-z.selected{background:#06b6d4;color:#fff;border-color:#06b6d4}
+.qbtn-hz{border-color:#99f6e4;color:#0f766e;background:#f0fdfa}.qbtn-hz.selected{background:#14b8a6;color:#fff;border-color:#14b8a6}
+.qbtn-tb{border-color:#fbcfe8;color:#9d174d;background:#fdf2f8}.qbtn-tb.selected{background:#ec4899;color:#fff;border-color:#ec4899}
+.qbtn-dr{border-color:#fca5a5;color:#991b1b;background:#fef2f2}.qbtn-dr.selected{background:#ef4444;color:#fff;border-color:#ef4444}
+.qbtn-hdr{border-color:#fcd34d;color:#92400e;background:#fffbeb}.qbtn-hdr.selected{background:#f59e0b;color:#fff;border-color:#f59e0b}
+.qbtn-ok{border-color:#86efac;color:#166534;background:#f0fdf4}.qbtn-ok.selected{background:#22c55e;color:#fff;border-color:#22c55e}
+.qbtn-warn{border-color:#fca5a5;color:#991b1b;background:#fef2f2}.qbtn-warn.selected{background:#fa3e3e;color:#fff;border-color:#fa3e3e}
+.morph-pick summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--blue);padding:4px 0;list-style:none}
+.morph-pick summary::-webkit-details-marker{display:none}
+.tier-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tier-inp-wrap{border-radius:var(--r);border:1.5px solid var(--border);overflow:hidden;min-width:0}
+.tier-inp-header{padding:5px 9px;font-size:11px;font-weight:800;display:flex;align-items:center;gap:5px}
+.tier-inp-body{padding:6px 8px;background:var(--surface)}
+.tier-inp-body input{width:100%;min-width:0;border:1px solid var(--border);border-radius:6px;padding:9px 6px;font-size:18px;font-weight:800;text-align:center;background:var(--bg);color:var(--text);outline:none}
+.tier-inp-body input:focus{border-color:var(--blue);background:#fff}
+.btn-row{display:flex;gap:8px;justify-content:flex-end;padding-top:12px;border-top:1px solid var(--border);margin-top:12px;flex-wrap:wrap}
+.fb-btn{background:var(--blue);color:#fff;border:none;border-radius:var(--r);padding:10px 16px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;justify-content:center}
+.fb-btn.green{background:#42b72a}
+.fb-btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.fb-btn.sm{padding:6px 10px;font-size:12px}
+
+/* STOCK LIST */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.search-inp{flex:1;min-width:150px;background:var(--surface);border:1.5px solid var(--border);border-radius:20px;padding:9px 14px;font-size:16px;outline:none}
+.morph-tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:20px;background:var(--blue-lt);color:var(--blue);white-space:nowrap}
+.st-card{border:1px solid var(--border);border-radius:var(--r);padding:10px;margin-bottom:8px;background:var(--surface)}
+.st-card.stale{border-left:4px solid var(--amber)}
+.st-card.fresh{border-left:4px solid var(--green)}
+.st-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.st-loc{font-family:monospace;font-weight:800;color:var(--muted);font-size:13px}
+.st-tot{margin-left:auto;font-size:18px;font-weight:800;color:var(--blue)}
+.st-tiers{display:flex;gap:4px;flex-wrap:wrap;margin:7px 0}
+.st-chip{font-size:12px;font-weight:800;padding:3px 8px;border-radius:10px}
+.st-meta{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.st-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.st-actions button{flex:1;min-width:90px}
+.chk-ok{color:var(--green-dk);font-weight:700}
+.chk-old{color:#b45309;font-weight:700}
+
+/* SUMMARY / TABLES */
+.morph-sum-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.morph-sum-card{border:1px solid var(--border);border-radius:var(--r);padding:10px;min-width:0}
+.mst-chip{font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;display:inline-block;margin:0 3px 3px 0}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#f8f9fa;padding:7px 8px;text-align:center;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);white-space:nowrap;font-size:11px}
+td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:center}
+td.l,th.l{text-align:left}
+
+/* GRAPHS */
+.gr-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.gr-chip{padding:6px 12px;border-radius:16px;border:1.5px solid var(--border);background:#fff;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer}
+.gr-chip.on{background:var(--blue-lt);border-color:var(--blue);color:var(--blue)}
+.gr-box{background:var(--bg);border-radius:var(--r);padding:10px;margin-bottom:10px}
+.gr-t{font-size:12.5px;font-weight:800;margin-bottom:6px;line-height:1.35}
+.gr-t span{font-size:10.5px;font-weight:500;color:var(--muted)}
+.gr-cw{position:relative;height:250px}
+.gr-note{font-size:12px;color:var(--muted);text-align:center;padding:24px 10px;line-height:1.5}
+
+/* MODAL / TOAST */
+#tier-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:flex-start;justify-content:center;padding:40px 10px 20px;overflow-y:auto}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--blue);color:#fff;padding:10px 18px;border-radius:var(--r);font-size:13px;font-weight:600;opacity:0;transition:all .25s;z-index:999;pointer-events:none;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty{text-align:center;padding:28px;color:var(--muted)}
+.empty-ico{font-size:30px;margin-bottom:6px}
+.only-phone{display:none}
+
+.fl-box summary::-webkit-details-marker{display:none}
+.fl-box summary{display:flex;align-items:center;gap:6px}
+.fl-count{background:var(--blue);color:#fff!important;font-size:11px!important;font-weight:800!important;padding:2px 8px;border-radius:10px}
+.fl-sec{margin-top:10px}
+.fl-h{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fl-h span{text-transform:none;letter-spacing:0;font-weight:500}
+.fl-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.fl-chip{padding:6px 10px;border-radius:16px;border:1.5px solid var(--border);background:#fff;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+.fl-chip small{font-weight:500;opacity:.8}
+.fl-chip.on{background:var(--blue-lt);border-color:var(--blue);color:var(--blue)}
+.fl-chip.w1.on{background:var(--w1-bg);border-color:var(--w1);color:var(--w1-dk)}.fl-chip.w2.on{background:var(--w2-bg);border-color:var(--w2);color:var(--w2-dk)}
+.fl-chip.w3.on{background:var(--w3-bg);border-color:var(--w3);color:var(--w3-dk)}.fl-chip.w4.on{background:var(--w4-bg);border-color:var(--w4);color:var(--w4-dk)}
+.fl-chip.w5.on{background:var(--w5-bg);border-color:var(--w5);color:var(--w5-dk)}.fl-chip.w6.on{background:var(--w6-bg);border-color:var(--w6);color:var(--w6-dk)}
+.fl-sell{margin-left:auto;text-transform:none;letter-spacing:0}
+.fl-sell.on{background:#e6f4ea;border-color:var(--green);color:var(--green-dk)}
+@media(max-width:700px){
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .nav{height:50px;padding:0 10px}
+  .nav-sub{display:none}
+  .tabs{position:fixed;top:auto;bottom:0;left:0;right:0;padding:0 0 env(safe-area-inset-bottom,0px);gap:0;border-top:1px solid var(--border);border-bottom:none;box-shadow:0 -2px 8px rgba(0,0,0,.08);z-index:400}
+  .tab{flex:1;min-width:0;flex-direction:column;gap:1px;padding:7px 2px 6px;font-size:11px;border-bottom:none;border-top:3px solid transparent;line-height:1.15}
+  .tab.active{border-top-color:var(--blue);background:var(--blue-lt)}
+  .tab .ti{font-size:19px}
+  .tab small{display:block;font-size:9px;font-weight:500;color:var(--muted)}
+  .main{padding:10px 8px}
+  .card{padding:11px}
+  .tier-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sum-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sum-val{font-size:19px}
+  .only-desk{display:none}
+  .only-phone{display:block}
+  .btn-row .fb-btn{flex:1}
+  .toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="nav-ico">🦎</div>
+    <div>
+      <div class="nav-name">Baby BD Stock Tracker</div>
+      <div class="nav-sub">SRR2 · ကင်းပြားငယ်စာရင်း</div>
+    </div>
+  </div>
+  <span id="sync-pill" onclick="refreshNow()" title="Tap to reload · နှိပ်၍ ပြန်ယူပါ">⬤ …</span>
+</nav>
+
+<div class="tabs" id="tabs">
+  <button type="button" class="tab active" id="tab-entry"   onclick="showPage('entry')"><span class="ti">➕</span><span>Add / Update<small>ထည့်ရန်</small></span></button>
+  <button type="button" class="tab"        id="tab-stock"   onclick="showPage('stock')"><span class="ti">📋</span><span>All stock<small>စာရင်း</small></span></button>
+  <button type="button" class="tab"        id="tab-find"    onclick="showPage('find')"><span class="ti">🔍</span><span>Find<small>ရှာရန်</small></span></button>
+  <button type="button" class="tab"        id="tab-graphs"  onclick="showPage('graphs')"><span class="ti">📈</span><span>Graphs<small>ဂရပ်</small></span></button>
+  <button type="button" class="tab"        id="tab-summary" onclick="showPage('summary')"><span class="ti">📊</span><span>Summary<small>အကျဉ်း</small></span></button>
+</div>
+
+<div class="main">
+
+<!-- DAILY COUNT BANNER -->
+<div class="day-banner" id="day-banner"></div>
+
+<!-- TIER LOCATION MODAL -->
+<div id="tier-modal-overlay">
+  <div style="background:var(--surface);border-radius:12px;width:100%;max-width:520px;box-shadow:0 16px 48px rgba(0,0,0,.25)">
+    <div id="tier-modal-head" style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div style="min-width:0">
+        <div id="tier-modal-title" style="font-size:16px;font-weight:700"></div>
+        <div id="tier-modal-sub" style="font-size:11px;color:var(--muted);margin-top:2px"></div>
+      </div>
+      <button type="button" onclick="closeTierModal()" style="width:34px;height:34px;flex-shrink:0;border-radius:50%;border:none;background:var(--bg);cursor:pointer;font-size:16px">✕</button>
+    </div>
+    <div id="tier-modal-body" style="padding:12px 16px;max-height:65vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- ══ ADD / UPDATE PAGE ══ -->
+<div id="page-entry">
+  <div class="card">
+    <div class="card-title">➕ Add / update stock <span>ကင်းပြားငယ်ထည့်ရန်</span></div>
+    <div class="edit-note" id="edit-note"><span>✏️ Changing: <b id="edit-what"></b></span><button type="button" class="fb-btn ghost sm" onclick="clearForm()">Cancel</button></div>
+
+    <div class="flabel" style="margin-top:0">Your name · <span>နာမည်</span></div>
+    <input class="finput" id="my-name-inp" placeholder="Your name · နာမည်" autocomplete="name" oninput="onNameChange()">
+
+    <div class="flabel">Date · Time <span>(auto · အလိုအလျောက်)</span></div>
+    <div class="dt-row">
+      <div class="dt-box">📅 <span id="adt-date"></span></div>
+      <div class="dt-box">⏰ <span id="adt-time"></span></div>
+    </div>
+    <input type="hidden" id="f-date"><input type="hidden" id="f-time">
+
+    <div class="flabel">Location · <span>တည်နေရာ</span></div>
+    <div class="loc-row">
+        <select class="finput fselect" id="f-row" style="flex:1">
+          <option value="">Row…</option>
+          <option value="1">Row 1</option><option value="2">Row 2</option>
+          <option value="3">Row 3</option><option value="4">Row 4</option>
+          <option value="5">Row 5</option><option value="6">Row 6</option>
+          <option value="24">Row 24</option><option value="25">Row 25</option>
+          <option value="26">Row 26</option><option value="27">Row 27</option>
+          <option value="28">Row 28</option>
+        </select>
+        <select class="finput fselect" id="f-subrow" style="flex:1">
+          <option value="">Sub-row…</option>
+          <option value="A">A</option><option value="B">B</option>
+          <option value="C">C</option><option value="D">D</option>
+          <option value="E">E</option>
+        </select>
+    </div>
+
+    <div class="flabel">Morph / Color · <span>အရောင် / မော်ဖ်</span></div>
+    <input class="finput" id="f-morph" list="morph-list" placeholder="Type or pick below · ရိုက်ပါ သို့မဟုတ် ရွေးပါ" autocapitalize="characters" oninput="markMorph()">
+    <details class="morph-pick" id="morph-pick" open>
+      <summary>▾ Quick pick · လျင်မြန်စွာရွေးချယ်ရန်</summary>
+      <div style="margin-top:6px">
+        <!-- Quick select buttons -->
+        <div style="margin-bottom:8px">
+          <!-- Standard -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Standard:</span>
+            <button type="button" class="morph-qbtn" onclick="setMorph('UC')">UC</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('SM')">SM</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('F')">F</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('R')">R</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('BB')">BB</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('LB')">LB</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('D')">D</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('P')">P</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('Y')">Y</button>
+            <button type="button" class="morph-qbtn" onclick="setMorph('HC')">HC</button>
+          </div>
+          <!-- Trans -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Trans (T):</span>
+            <button type="button" class="morph-qbtn qbtn-t" onclick="setMorph('T-UC')">T-UC</button>
+            <button type="button" class="morph-qbtn qbtn-t" onclick="setMorph('T-MALE')">T-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-t" onclick="setMorph('T-FEMALE')">T-FEMALE</button>
+          </div>
+          <!-- Zero -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Zero (Z):</span>
+            <button type="button" class="morph-qbtn qbtn-z" onclick="setMorph('Z-UC')">Z-UC</button>
+            <button type="button" class="morph-qbtn qbtn-z" onclick="setMorph('Z-MALE')">Z-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-z" onclick="setMorph('Z-FEMALE')">Z-FEMALE</button>
+            <button type="button" class="morph-qbtn qbtn-hz" onclick="setMorph('HZ-MALE')">HZ-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-hz" onclick="setMorph('HZ-FEMALE')">HZ-FEMALE</button>
+          </div>
+          <!-- TB -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Trans BB (TB):</span>
+            <button type="button" class="morph-qbtn qbtn-tb" onclick="setMorph('TB-UC')">TB-UC</button>
+            <button type="button" class="morph-qbtn qbtn-tb" onclick="setMorph('TB-MALE')">TB-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-tb" onclick="setMorph('TB-FEMALE')">TB-FEMALE</button>
+          </div>
+          <!-- DR / HDR -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Dark Red (DR/HDR):</span>
+            <button type="button" class="morph-qbtn qbtn-dr" onclick="setMorph('DR-UC')">DR-UC</button>
+            <button type="button" class="morph-qbtn qbtn-dr" onclick="setMorph('DR-MALE')">DR-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-dr" onclick="setMorph('DR-FEMALE')">DR-FEMALE</button>
+            <button type="button" class="morph-qbtn qbtn-hdr" onclick="setMorph('HDR-UC')">HDR-UC</button>
+            <button type="button" class="morph-qbtn qbtn-hdr" onclick="setMorph('HDR-MALE')">HDR-MALE</button>
+            <button type="button" class="morph-qbtn qbtn-hdr" onclick="setMorph('HDR-FEMALE')">HDR-FEMALE</button>
+          </div>
+          <!-- Health -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px">
+            <span style="font-size:9px;font-weight:700;color:var(--muted);padding:3px 0;align-self:center">Health:</span>
+            <button type="button" class="morph-qbtn qbtn-ok"   onclick="setMorph('SICK-OK')">SICK-OK</button>
+            <button type="button" class="morph-qbtn qbtn-ok"   onclick="setMorph('SKY-OK')">SKY-OK</button>
+            <button type="button" class="morph-qbtn qbtn-ok"   onclick="setMorph('TAIL-OK')">TAIL-OK</button>
+            <button type="button" class="morph-qbtn qbtn-warn" onclick="setMorph('SICK')">SICK</button>
+            <button type="button" class="morph-qbtn qbtn-warn" onclick="setMorph('SKY')">SKY</button>
+            <button type="button" class="morph-qbtn qbtn-warn" onclick="setMorph('TAIL')">TAIL</button>
+          </div>
+        </div>
+        <datalist id="morph-list">
+          <!-- STANDARD -->
+          <option value="UC">UC — Uncut</option>
+          <option value="SM">SM — Small</option>
+          <option value="F">F — Fancy</option>
+          <option value="R">R — Red</option>
+          <option value="BB">BB — Blue Bar</option>
+          <option value="LB">LB — Leatherback</option>
+          <option value="D">D — Dunner</option>
+          <option value="P">P — Pastel</option>
+          <option value="Y">Y — Yellow</option>
+          <option value="HC">HC — Handicap</option>
+          <!-- TRANSLUCENT -->
+          <option value="T-UC">T-UC — Trans Uncut</option>
+          <option value="T-MALE">T-MALE — Trans Male</option>
+          <option value="T-FEMALE">T-FEMALE — Trans Female</option>
+          <!-- ZERO -->
+          <option value="Z-UC">Z-UC — Zero Uncut</option>
+          <option value="Z-MALE">Z-MALE — Zero Male</option>
+          <option value="Z-FEMALE">Z-FEMALE — Zero Female</option>
+          <!-- HET ZERO -->
+          <option value="HZ-MALE">HZ-MALE — HET Zero Male</option>
+          <option value="HZ-FEMALE">HZ-FEMALE — HET Zero Female</option>
+          <!-- TRANSLUCENT BLUE BAR -->
+          <option value="TB-UC">TB-UC — Trans Blue Bar Uncut</option>
+          <option value="TB-MALE">TB-MALE — Trans Blue Bar Male</option>
+          <option value="TB-FEMALE">TB-FEMALE — Trans Blue Bar Female</option>
+          <!-- DARK RED -->
+          <option value="DR-UC">DR-UC — Dark Red Uncut</option>
+          <option value="DR-MALE">DR-MALE — Dark Red Male</option>
+          <option value="DR-FEMALE">DR-FEMALE — Dark Red Female</option>
+          <!-- HET DARK RED -->
+          <option value="HDR-UC">HDR-UC — HET Dark Red Uncut</option>
+          <option value="HDR-MALE">HDR-MALE — HET Dark Red Male</option>
+          <option value="HDR-FEMALE">HDR-FEMALE — HET Dark Red Female</option>
+          <!-- HEALTH FLAGS -->
+          <option value="SICK-OK">SICK-OK — Sick but recovering</option>
+          <option value="SKY-OK">SKY-OK — Skinny but OK</option>
+          <option value="TAIL-OK">TAIL-OK — Tail issue but OK</option>
+          <option value="SKY">SKY — Skinny</option>
+          <option value="SICK">SICK — Sick</option>
+          <option value="TAIL">TAIL — Tail issue</option>
+        </datalist>
+
+      </div>
+    </details>
+
+    <div class="flabel">Count per weight · <span>အလေးချိန်အလိုက် အရေအတွက်</span></div>
+    <div class="tier-inputs">
+      <div class="tier-inp-wrap" style="border-color:var(--w1)"><div class="tier-inp-header" style="background:var(--w1-bg);color:var(--w1-dk)">🔵 2–3g</div><div class="tier-inp-body"><input type="number" inputmode="numeric" id="t1" min="0" placeholder="0" oninput="updateTotal()"></div></div>
+      <div class="tier-inp-wrap" style="border-color:var(--w2)"><div class="tier-inp-header" style="background:var(--w2-bg);color:var(--w2-dk)">🟠 4–5g</div><div class="tier-inp-body"><input type="number" inputmode="numeric" id="t2" min="0" placeholder="0" oninput="updateTotal()"></div></div>
+      <div class="tier-inp-wrap" style="border-color:var(--w3)"><div class="tier-inp-header" style="background:var(--w3-bg);color:var(--w3-dk)">🟡 6–7g</div><div class="tier-inp-body"><input type="number" inputmode="numeric" id="t3" min="0" placeholder="0" oninput="updateTotal()"></div></div>
+      <div class="tier-inp-wrap" style="border-color:var(--w4)"><div class="tier-inp-header" style="background:var(--w4-bg);color:var(--w4-dk)">🟢 8–10g</div><div class="tier-inp-body"><input type="number" inputmode="numeric" id="t4" min="0" placeholder="0" oninput="updateTotal()"></div></div>
+      <div class="tier-inp-wrap" style="border-color:var(--w5)"><div class="tier-inp-header" style="background:var(--w5-bg);color:var(--w5-dk)">🩷 11–14g</div><div class="tier-inp-body"><input type="number" inputmode="numeric" id="t5" min="0" placeholder="0" oninput="updateTotal()"></div></div>
+      <div class="tier-inp-wrap" style="border-color:var(--w6)"><div class="tier-inp-header" style="background:var(--w6-bg);color:var(--w6-dk)">🟣 15g+</div><div class="tier-inp-body"><input type="number" inputmode="numeric" id="t6" min="0" placeholder="0" oninput="updateTotal()"></div></div>
+    </div>
+    <div style="text-align:right;font-size:13px;color:var(--muted);margin-top:6px">Total: <strong id="entry-total" style="color:var(--blue);font-size:18px">0</strong></div>
+
+    <div class="flabel">Notes · <span>မှတ်ချက် (optional)</span></div>
+    <input class="finput" id="f-notes" placeholder="Notes · မှတ်ချက်">
+
+    <div class="btn-row">
+      <button type="button" class="fb-btn ghost" onclick="clearForm()">Clear · ဖျက်ရန်</button>
+      <button type="button" class="fb-btn green" id="save-btn" onclick="saveEntry()">☁️ Save · သိမ်းရန်</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🗓 Today's count · <span>ယနေ့ စစ်ဆေးရန် — tap ✓ if the number is the same, ✏️ to change it</span></div>
+    <div id="todo-list"></div>
+  </div>
+</div>
+
+<!-- ══ ALL STOCK PAGE ══ -->
+<div id="page-stock" style="display:none">
+  <div class="sum-grid" id="sum-strip"></div>
+  <div class="card" style="padding:10px">
+    <div class="toolbar">
+      <input class="search-inp" id="search" placeholder="🔍 Search morph, location…" oninput="renderStock()">
+      <select class="finput fselect" id="filter-morph" onchange="renderStock()" style="width:auto;flex:0 1 160px;font-size:14px;padding:8px 28px 8px 10px"><option value="">All morphs</option></select>
+    </div>
+    <div class="toolbar">
+      <button type="button" class="fb-btn ghost sm" onclick="exportCSV()">⬇ CSV</button>
+      <button type="button" class="fb-btn ghost sm" onclick="refreshNow()">🔄 Reload</button>
+      <button type="button" class="fb-btn sm" onclick="showPage('entry')">➕ Add new</button>
+    </div>
+    <div id="stock-list"></div>
+  </div>
+</div>
+
+<!-- ══ FIND / FILTER PAGE ══ -->
+<div id="page-find" style="display:none"><div id="find-body"></div></div>
+
+<!-- ══ GRAPHS PAGE ══ -->
+<div id="page-graphs" style="display:none">
+  <div class="card"><div class="card-title">📈 Graphs · <span>ဂရပ်</span></div><div id="graphs-body"></div></div>
+</div>
+
+<!-- ══ SUMMARY PAGE ══ -->
+<div id="page-summary" style="display:none">
+  <div class="card">
+    <div class="card-title">📦 Total by weight · <span>အလေးချိန်အလိုက်</span></div>
+    <div id="tier-summary"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">📊 By morph · <span>မော်ဖ်အလိုက်</span></div>
+    <div class="morph-sum-grid" id="morph-grid"></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+<div class="toast" id="toast"></div>
+<script>
+// ═════════════════════════════════════════════════════════════
+// SRR2 Baby BD Stock Tracker
+//  • Fits phones: tabs are a bar at the bottom, nothing wider than the screen
+//  • Loads at once from what this phone already has; the Sheet updates it
+//  • Daily count: every row shows if it was checked today. ✓ = same number
+//    as before (one tap), ✏️ = change it
+//  • Graphs: stock by weight / morph, and day-to-day totals
+// ═════════════════════════════════════════════════════════════
+var SHEET_URL = 'https://script.google.com/macros/s/AKfycbwfwPWFBpHfFc2KmA2S5Q5_5qVCucdjx0ScJMCBUn0wlcq4vZNcMU8upZH6i9ZR6wZksw/exec';
+var APP_VERSION = '2026-12-17a';
+var POLL_MS = 30000;
+var TIERS = ['2–3g','4–5g','6–7g','8–10g','11–14g','15g+'];
+var TIER_KEYS = ['t1','t2','t3','t4','t5','t6'];
+var TIER_ICONS = ['🔵','🟠','🟡','🟢','🩷','🟣'];
+var TIER_COL = ['#7dd3fc','#fdba74','#bef264','#86efac','#f9a8d4','#c4b5fd'];
+var TIER_DK = ['#0369a1','#c2410c','#4d7c0f','#166534','#9d174d','#5b21b6'];
+// "Can sell" = 6 g and heavier, not sick / skinny / tail / handicap
+var SELL_FROM = 2;                                   // index into TIERS → 6–7g
+var NOT_FOR_SALE = /^(SICK|SKY|TAIL|HC)$/;
+var DATA, myName = '', lastMod = '', pollTimer = null, syncTimer = null, EDIT_ID = null, dirty = false, deletedIds = {};
+var GR_CHARTS = [], GR_LOADING = null, GR_DAYS = 30;
+
+// ── BASICS ───────────────────────────────────────────────────
+function pad(n){ return String(n).padStart(2,'0'); }
+function localYmd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function todayStr(){ return localYmd(new Date()); }          // local day (was UTC — wrong before 7 AM in Thailand)
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function showToast(m){ var t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(showToast._t); showToast._t=setTimeout(function(){ t.classList.remove('show'); },2600); }
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function shortDate(d){ if(!d) return '—'; var p=String(d).split('-'); return (+p[2])+' '+MON[+p[1]-1]; }
+
+function load(){ try{ var d=JSON.parse(lsGet('srr2_baby_bd')||'null'); if(d && Array.isArray(d.entries)) return d; }catch(e){} return {entries:[]}; }
+function save(){ lsSet('srr2_baby_bd', JSON.stringify(DATA)); }
+function normEntry(e){
+  e.tiers = (e.tiers||[]).slice(0,6).map(function(v){ return parseInt(v)||0; }); while(e.tiers.length<6) e.tiers.push(0);
+  e.total = e.tiers.reduce(function(a,b){ return a+b; },0);
+  e.morph = String(e.morph||'').toUpperCase();
+  var ds = String(e.date||'');
+  // an old Sheet sent dates as world time ("2026-12-15T17:00:00.000Z" = 16 Dec in Thailand)
+  if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(ds) && /Z$/.test(ds)){ var dd=new Date(ds); if(!isNaN(dd)) ds=localYmd(dd); }
+  e.date = ds.slice(0,10);
+  var ts = String(e.time||'');
+  if(/^\d{4}-\d{2}-\d{2}T/.test(ts)){ var tt=new Date(ts); if(!isNaN(tt)) ts=pad(tt.getHours())+':'+pad(tt.getMinutes()); }
+  e.time = ts.slice(0,5);
+  return e;
+}
+function newId(){ return Date.now()*10 + Math.floor(Math.random()*10); }   // unique on every phone
+function sellOf(e){ if(NOT_FOR_SALE.test(e.morph)) return 0; var s=0; for(var i=SELL_FROM;i<6;i++) s+=e.tiers[i]||0; return s; }
+
+// ── DATE / TIME ──────────────────────────────────────────────
+function updateDateTime(){
+  var n=new Date(), days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  document.getElementById('adt-date').textContent=days[n.getDay()]+' '+n.getDate()+' '+MON[n.getMonth()]+' '+n.getFullYear();
+  document.getElementById('adt-time').textContent=pad(n.getHours())+':'+pad(n.getMinutes());
+  document.getElementById('f-date').value=localYmd(n);
+  document.getElementById('f-time').value=pad(n.getHours())+':'+pad(n.getMinutes());
+}
+
+// ── FORM ─────────────────────────────────────────────────────
+function onNameChange(){ myName=document.getElementById('my-name-inp').value.trim(); if(myName) lsSet('srr2_bd_name', myName); }
+function needName(){
+  if(myName) return true;
+  showPage('entry'); var n=document.getElementById('my-name-inp'); n.focus();
+  showToast('⚠️ Type your name first · နာမည် ထည့်ပါ'); return false;
+}
+function setMorph(val){ document.getElementById('f-morph').value=val; markMorph(); }
+function markMorph(){
+  var v=(document.getElementById('f-morph').value||'').trim().toUpperCase();
+  document.querySelectorAll('.morph-qbtn').forEach(function(b){ b.classList.toggle('selected', b.textContent===v); });
+}
+function updateTotal(){
+  var t=0; TIER_KEYS.forEach(function(k){ t+=parseInt(document.getElementById(k).value)||0; });
+  document.getElementById('entry-total').textContent=t.toLocaleString();
+}
+function clearForm(){
+  ['f-morph','f-notes','f-row','f-subrow'].forEach(function(id){ document.getElementById(id).value=''; });
+  TIER_KEYS.forEach(function(k){ document.getElementById(k).value=''; });
+  document.getElementById('entry-total').textContent='0';
+  markMorph(); setEdit(null);
+}
+function setEdit(id){
+  EDIT_ID=id;
+  var bt=document.getElementById('save-btn');
+  bt.textContent = id ? '☁️ Save change · ပြင်ဆင်ချက် သိမ်းရန်' : '☁️ Save · သိမ်းရန်';
+  var note=document.getElementById('edit-note');
+  if(note){ note.classList.toggle('show', !!id); }
+}
+function splitLoc(loc){
+  var m=String(loc||'').match(/^(\d+)([A-E])?$/), r='', s='';
+  if(m){ r=m[1]; s=m[2]||''; } else { var m2=String(loc||'').match(/^Row (\d+)$/); if(m2) r=m2[1]; else if(/^[A-E]$/.test(loc)) s=loc; }
+  return [r,s];
+}
+function editEntry(id){
+  var e=DATA.entries.filter(function(x){ return String(x.id)===String(id); })[0]; if(!e) return;
+  showPage('entry');
+  document.getElementById('f-morph').value=e.morph; markMorph();
+  var rs=splitLoc(e.loc); document.getElementById('f-row').value=rs[0]; document.getElementById('f-subrow').value=rs[1];
+  TIER_KEYS.forEach(function(k,i){ document.getElementById(k).value=e.tiers[i]||''; });
+  document.getElementById('f-notes').value=e.notes||'';
+  updateTotal(); setEdit(e.id);
+  document.getElementById('edit-what').textContent=e.morph+(e.loc?' @ '+e.loc:'');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function saveEntry(){
+  if(!needName()) return;
+  updateDateTime();
+  var morph=(document.getElementById('f-morph').value||'').trim().toUpperCase();
+  if(!morph){ showToast('⚠️ Enter a morph / color first'); document.getElementById('f-morph').focus(); return; }
+  var tiers=TIER_KEYS.map(function(k){ return parseInt(document.getElementById(k).value)||0; });
+  var total=tiers.reduce(function(a,b){ return a+b; },0);
+  if(total===0 && !EDIT_ID){ showToast('⚠️ Enter at least one count'); return; }
+  var row=document.getElementById('f-row').value, sub=document.getElementById('f-subrow').value;
+  var loc=row&&sub?row+sub:row?'Row '+row:sub||'';
+  var e={ id: EDIT_ID || newId(), morph:morph, loc:loc, notes:document.getElementById('f-notes').value.trim(),
+    tiers:tiers, total:total, date:document.getElementById('f-date').value, time:document.getElementById('f-time').value, by:myName };
+  if(EDIT_ID){ DATA.entries=DATA.entries.map(function(x){ return String(x.id)===String(EDIT_ID) ? e : x; }); }
+  else DATA.entries.push(e);
+  save(); clearForm(); renderAll();
+  showToast('✅ Saved · '+morph+(loc?' @ '+loc:'')+' — '+total+' BDs');
+  pushEntry(e);
+}
+// ✓ — same number as before, checked today
+function confirmEntry(id){
+  if(!needName()) return;
+  updateDateTime();
+  var e=DATA.entries.filter(function(x){ return String(x.id)===String(id); })[0]; if(!e) return;
+  e.date=document.getElementById('f-date').value; e.time=document.getElementById('f-time').value; e.by=myName;
+  save(); renderAll();
+  showToast('✓ Checked · '+e.morph+(e.loc?' @ '+e.loc:''));
+  pushEntry(e);
+}
+function deleteEntry(id){
+  var e=DATA.entries.filter(function(x){ return String(x.id)===String(id); })[0]; if(!e) return;
+  if(!confirm('Delete '+e.morph+(e.loc?' @ '+e.loc:'')+' ('+e.total+' BDs)?\nဖျက်မှာ သေချာပါသလား?')) return;
+  DATA.entries=DATA.entries.filter(function(x){ return String(x.id)!==String(id); });
+  deletedIds[String(id)]=1;
+  save(); renderAll(); showToast('🗑 Deleted');
+  pushDelete(id);
+}
+
+// ── RENDER ───────────────────────────────────────────────────
+function totalsOf(list){ var t=[0,0,0,0,0,0], g=0, sell=0; list.forEach(function(e){ e.tiers.forEach(function(v,i){ t[i]+=v; g+=v; }); sell+=sellOf(e); }); return {t:t, g:g, sell:sell}; }
+function renderAll(){
+  try{ renderBanner(); }catch(e){ console.error(e); }
+  try{ renderTodo(); }catch(e){ console.error(e); }
+  try{ renderSummaryStrip(); }catch(e){ console.error(e); }
+  try{ updateMorphFilter(); renderStock(); }catch(e){ console.error(e); }
+  try{ renderMorphSummary(); }catch(e){ console.error(e); }
+  if(document.getElementById('page-graphs').style.display!=='none') renderGraphs();
+  if(document.getElementById('page-find').style.display!=='none'){ var fq=document.activeElement&&document.activeElement.id==='fl-q'; if(!fq) renderFind(); }
+  recordDay();
+}
+function renderBanner(){
+  var t=todayStr(), n=DATA.entries.length, done=DATA.entries.filter(function(e){ return e.date===t; }).length;
+  var T=totalsOf(DATA.entries), el=document.getElementById('day-banner');
+  if(!n){ el.className='day-banner'; el.innerHTML='<span style="font-size:22px">📦</span><div style="flex:1"><b>No stock yet</b><div class="sub">Add the first row in ➕ Add / Update · စတင်ထည့်ပါ</div></div>'; return; }
+  var all=done>=n;
+  el.className='day-banner '+(all?'done':'todo');
+  el.innerHTML='<span style="font-size:22px">'+(all?'✅':'🗓')+'</span><div style="flex:1;min-width:0"><b>'+(all?'Today\'s count is done':'Today\'s count: '+done+' of '+n+' rows checked')+'</b>'+
+    '<div class="sub">'+(all?'ယနေ့ စစ်ဆေးပြီး':'ယနေ့ '+(n-done)+' တန်း စစ်ရန်ကျန်')+' · '+T.g.toLocaleString()+' BDs · <b style="color:var(--green-dk)">'+T.sell.toLocaleString()+' can sell (6 g+)</b></div>'+
+    '<div class="day-bar"><div style="width:'+Math.round(done/n*100)+'%"></div></div></div>';
+}
+function tierChips(e){
+  return e.tiers.map(function(v,i){ return v ? '<span class="st-chip" style="background:var(--w'+(i+1)+'-bg);color:var(--w'+(i+1)+'-dk)">'+TIERS[i]+' <b>'+v+'</b></span>' : ''; }).join('');
+}
+function entryCard(e, compact){
+  var t=todayStr(), fresh=e.date===t;
+  return '<div class="st-card '+(fresh?'fresh':'stale')+'">'+
+    '<div class="st-top"><span class="morph-tag">'+esc(e.morph)+'</span><span class="st-loc">'+esc(e.loc||'—')+'</span><span class="st-tot">'+e.total+'</span></div>'+
+    '<div class="st-tiers">'+tierChips(e)+'</div>'+
+    '<div class="st-meta">'+(fresh?'<span class="chk-ok">✓ Checked today '+esc(e.time||'')+'</span>':'<span class="chk-old">⏳ Last checked '+shortDate(e.date)+'</span>')+
+      (e.by?' · 👤 '+esc(e.by):'')+(e.notes?' · 📝 '+esc(e.notes):'')+'</div>'+
+    '<div class="st-actions">'+
+      (fresh?'':'<button type="button" class="fb-btn green sm" onclick="confirmEntry(\''+e.id+'\')">✓ Same · အတူတူ</button>')+
+      '<button type="button" class="fb-btn ghost sm" onclick="editEntry(\''+e.id+'\')">✏️ Change · ပြင်ရန်</button>'+
+      (compact?'':'<button type="button" class="fb-btn ghost sm" style="flex:0 0 auto;min-width:0;color:#d93025" onclick="deleteEntry(\''+e.id+'\')">🗑</button>')+
+    '</div></div>';
+}
+function locKey(e){ var rs=splitLoc(e.loc); return (rs[0]?pad3(rs[0]):'999')+(rs[1]||'')+'|'+e.morph; }
+function pad3(n){ return ('000'+n).slice(-3); }
+function renderTodo(){
+  var t=todayStr();
+  var todo=DATA.entries.filter(function(e){ return e.date!==t; }).sort(function(a,b){ return locKey(a)<locKey(b)?-1:1; });
+  var el=document.getElementById('todo-list');
+  if(!DATA.entries.length){ el.innerHTML='<div class="empty">No stock rows yet · ဒေတာ မရှိသေးပါ</div>'; return; }
+  if(!todo.length){ el.innerHTML='<div class="empty"><div class="empty-ico">✅</div>All rows checked today · အားလုံး စစ်ပြီး</div>'; return; }
+  el.innerHTML=todo.map(function(e){ return entryCard(e,true); }).join('');
+}
+function renderSummaryStrip(){
+  var T=totalsOf(DATA.entries), html='';
+  TIERS.forEach(function(t,i){
+    html+='<div class="sum-card w'+(i+1)+'" onclick="openTierModal('+i+')"><div class="sum-val" style="color:var(--w'+(i+1)+'-dk)">'+T.t[i].toLocaleString()+'</div><div class="sum-lbl">'+TIER_ICONS[i]+' '+t+'</div><div class="sum-hint">📍 tap</div></div>';
+  });
+  html+='<div class="sum-card total"><div class="sum-val" style="color:var(--blue)">'+T.g.toLocaleString()+'</div><div class="sum-lbl">🐉 TOTAL</div></div>';
+  html+='<div class="sum-card sell"><div class="sum-val" style="color:var(--green-dk)">'+T.sell.toLocaleString()+'</div><div class="sum-lbl">🏷️ Can sell 6g+</div></div>';
+  document.getElementById('sum-strip').innerHTML=html;
+}
+function renderStock(){
+  var q=(document.getElementById('search').value||'').toLowerCase();
+  var fm=(document.getElementById('filter-morph').value||'').toLowerCase();
+  var list=DATA.entries.filter(function(e){
+    if(fm && e.morph.toLowerCase()!==fm) return false;
+    if(q && (e.morph+' '+(e.loc||'')+' '+(e.notes||'')+' '+(e.by||'')).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  }).sort(function(a,b){ return locKey(a)<locKey(b)?-1:1; });
+  var el=document.getElementById('stock-list');
+  if(!list.length){ el.innerHTML='<div class="empty"><div class="empty-ico">📦</div>No entries · မရှိပါ</div>'; return; }
+  var T=totalsOf(list);
+  el.innerHTML='<div class="st-card" style="background:#f8f9fa"><div class="st-top"><b style="font-size:12px;color:var(--muted)">TOTAL · '+list.length+' rows</b><span class="st-tot">'+T.g.toLocaleString()+'</span></div>'+
+    '<div class="st-tiers">'+T.t.map(function(v,i){ return '<span class="st-chip" style="background:var(--w'+(i+1)+'-bg);color:var(--w'+(i+1)+'-dk)">'+TIERS[i]+' <b>'+v+'</b></span>'; }).join('')+'</div></div>'+
+    list.map(function(e){ return entryCard(e,false); }).join('');
+}
+function updateMorphFilter(){
+  var sel=document.getElementById('filter-morph'), cur=sel.value, m={};
+  DATA.entries.forEach(function(e){ m[e.morph]=1; });
+  sel.innerHTML='<option value="">All morphs</option>'+Object.keys(m).sort().map(function(x){ return '<option value="'+esc(x.toLowerCase())+'"'+(x.toLowerCase()===cur?' selected':'')+'>'+esc(x)+'</option>'; }).join('');
+}
+function renderMorphSummary(){
+  var by={};
+  DATA.entries.forEach(function(e){ var x=by[e.morph]||(by[e.morph]={t:[0,0,0,0,0,0],g:0,sell:0,locs:[]}); e.tiers.forEach(function(v,i){ x.t[i]+=v; x.g+=v; }); x.sell+=sellOf(e); if(e.loc) x.locs.push(e.loc); });
+  var keys=Object.keys(by).sort(function(a,b){ return by[b].g-by[a].g; });
+  document.getElementById('morph-grid').innerHTML = keys.length ? keys.map(function(m){ var x=by[m];
+    return '<div class="morph-sum-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px"><span class="morph-tag">'+esc(m)+'</span><b style="font-size:18px;color:var(--blue)">'+x.g.toLocaleString()+'</b></div>'+
+      '<div>'+x.t.map(function(v,i){ return v?'<span class="mst-chip" style="background:var(--w'+(i+1)+'-bg);color:var(--w'+(i+1)+'-dk)">'+TIER_ICONS[i]+' '+v+'</span>':''; }).join('')+'</div>'+
+      '<div style="font-size:11px;color:var(--muted);margin-top:4px">🏷️ Can sell: <b style="color:var(--green-dk)">'+x.sell+'</b>'+(x.locs.length?' · 📍 '+esc(x.locs.slice(0,4).join(', '))+(x.locs.length>4?'…':''):'')+'</div></div>';
+  }).join('') : '<div class="empty">No data yet</div>';
+  var T=totalsOf(DATA.entries);
+  var h='<div style="display:flex;flex-direction:column;gap:8px">';
+  TIERS.forEach(function(t,i){ var p=T.g?Math.round(T.t[i]/T.g*100):0;
+    h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:74px;font-size:12px;font-weight:700;color:var(--w'+(i+1)+'-dk)">'+TIER_ICONS[i]+' '+t+'</div>'+
+      '<div style="flex:1;background:#f0f2f5;border-radius:20px;height:18px;overflow:hidden"><div style="height:100%;background:var(--w'+(i+1)+');width:'+p+'%"></div></div>'+
+      '<div style="width:62px;text-align:right;font-size:13px;font-weight:800;color:var(--w'+(i+1)+'-dk)">'+T.t[i].toLocaleString()+'</div></div>';
+  });
+  h+='<div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:8px;font-weight:800"><span>🐉 TOTAL</span><span style="color:var(--blue);font-size:16px">'+T.g.toLocaleString()+'</span></div>'+
+     '<div style="display:flex;justify-content:space-between;font-weight:800"><span>🏷️ Can sell (6 g+)</span><span style="color:var(--green-dk);font-size:16px">'+T.sell.toLocaleString()+'</span></div></div>';
+  document.getElementById('tier-summary').innerHTML=h;
+}
+
+// ── TIER MODAL ───────────────────────────────────────────────
+function openTierModal(i){
+  var list=DATA.entries.filter(function(e){ return (e.tiers[i]||0)>0; }).sort(function(a,b){ return b.tiers[i]-a.tiers[i]; });
+  var total=list.reduce(function(s,e){ return s+e.tiers[i]; },0);
+  document.getElementById('tier-modal-head').style.background='var(--w'+(i+1)+'-bg)';
+  document.getElementById('tier-modal-title').innerHTML=TIER_ICONS[i]+' <span style="color:var(--w'+(i+1)+'-dk)">'+TIERS[i]+' — where</span>';
+  document.getElementById('tier-modal-sub').textContent=list.length+' rows · '+total.toLocaleString()+' BDs';
+  document.getElementById('tier-modal-body').innerHTML = list.length ? list.map(function(e){
+    var p=total?Math.round(e.tiers[i]/total*100):0;
+    return '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-radius:var(--r);margin-bottom:5px;border-left:3px solid var(--w'+(i+1)+')">'+
+      '<span class="morph-tag">'+esc(e.morph)+'</span><span style="font-family:monospace;font-weight:700;color:var(--muted);font-size:12px">'+esc(e.loc||'—')+'</span>'+
+      '<div style="flex:1;background:#e0e0e0;border-radius:10px;height:10px;overflow:hidden;min-width:30px"><div style="height:100%;background:var(--w'+(i+1)+');width:'+Math.max(p,3)+'%"></div></div>'+
+      '<b style="color:var(--w'+(i+1)+'-dk)">'+e.tiers[i]+'</b></div>'; }).join('') : '<div class="empty">None in this weight</div>';
+  document.getElementById('tier-modal-overlay').style.display='flex';
+}
+function closeTierModal(){ document.getElementById('tier-modal-overlay').style.display='none'; }
+
+
+// ── 🔍 FIND / FILTER ─────────────────────────────────────────
+// Filter every baby by weight, morph group, morph, sex, sale status,
+// location, who checked it and when. Weight filters count only the babies
+// in the chosen weights.
+var FAMILIES = [
+  ['STD','Standard','ပုံမှန်'], ['T','Trans','T'], ['Z','Zero','Z'], ['HZ','Hypo Zero','HZ'],
+  ['TB','Trans BB','TB'], ['DR','Dark Red','DR'], ['HDR','Hypo Dark Red','HDR'], ['HC','Handicap','မသန်'],
+  ['SICKOK','Recovered (-OK)','ပြန်ကောင်း'], ['SICK','Sick / Skinny / Tail','နေမကောင်း'], ['OTHER','Other','အခြား']
+];
+function famOf(m){
+  m=String(m||'').toUpperCase();
+  if(/^(SICK|SKY|TAIL)$/.test(m)) return 'SICK';
+  if(/^(SICK|SKY|TAIL)-OK$/.test(m)) return 'SICKOK';
+  if(m==='HC') return 'HC';
+  var p=m.match(/^(HDR|HZ|TB|DR|T|Z)-/); if(p) return p[1];
+  if(/^(UC|SM|F|R|BB|LB|D|P|Y)$/.test(m)) return 'STD';
+  return 'OTHER';
+}
+function sexOf(m){ m=String(m||'').toUpperCase(); if(/(^|-)MALE$/.test(m)) return 'M'; if(/(^|-)FEMALE$/.test(m)) return 'F'; if(/(^|-)UC$/.test(m)) return 'U'; return ''; }
+function statusOf(m){ m=String(m||'').toUpperCase(); if(NOT_FOR_SALE.test(m)) return 'NO'; if(/-OK$/.test(m)) return 'REC'; return 'SALE'; }
+var FL_DEF = { w:[], fam:[], sex:[], morph:[], st:[], row:'', sub:[], chk:'', by:'', q:'', sort:'count' };
+var FL = (function(){ try{ var o=JSON.parse(lsGet('srr2_bd_filter')||'null'); if(o) return Object.assign({}, FL_DEF, o); }catch(e){} return JSON.parse(JSON.stringify(FL_DEF)); })();
+function flSave(){ lsSet('srr2_bd_filter', JSON.stringify(FL)); }
+function flToggle(k, v){
+  var a=FL[k], i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v);
+  flSave(); renderFind();
+}
+function flSet(k, v){ FL[k]=v; flSave(); renderFind(); }
+function flSellOnly(){ FL.w = FL.w.join()==='2,3,4,5' ? [] : [2,3,4,5]; FL.st = FL.w.length ? ['SALE','REC'] : []; flSave(); renderFind(); }
+function flClear(){ FL=JSON.parse(JSON.stringify(FL_DEF)); flSave(); document.getElementById('fl-q').value=''; renderFind(); }
+function flTiers(){ return FL.w.length ? FL.w.slice().sort() : [0,1,2,3,4,5]; }
+function flMatch(e){
+  if(FL.fam.length && FL.fam.indexOf(famOf(e.morph))<0) return false;
+  if(FL.sex.length && FL.sex.indexOf(sexOf(e.morph))<0) return false;
+  if(FL.morph.length && FL.morph.indexOf(e.morph)<0) return false;
+  if(FL.st.length && FL.st.indexOf(statusOf(e.morph))<0) return false;
+  var rs=splitLoc(e.loc);
+  if(FL.row && rs[0]!==FL.row) return false;
+  if(FL.sub.length && FL.sub.indexOf(rs[1])<0) return false;
+  var t=todayStr();
+  if(FL.chk==='today' && e.date!==t) return false;
+  if(FL.chk==='not' && e.date===t) return false;
+  if(FL.by && (e.by||'')!==FL.by) return false;
+  if(FL.q && (e.morph+' '+(e.loc||'')+' '+(e.notes||'')+' '+(e.by||'')).toLowerCase().indexOf(FL.q.toLowerCase())<0) return false;
+  var n=0; flTiers().forEach(function(i){ n+=e.tiers[i]||0; });
+  return n>0;
+}
+function flCount(e){ var n=0; flTiers().forEach(function(i){ n+=e.tiers[i]||0; }); return n; }
+function flChip(k, v, label, on, cls){ return '<button type="button" class="fl-chip'+(on?' on':'')+(cls?' '+cls:'')+'" onclick="flToggle(\''+k+'\','+(typeof v==='number'?v:'\''+v+'\'')+')">'+label+'</button>'; }
+function flResults(){
+  var list=DATA.entries.filter(flMatch);
+  var key={ count:function(a,b){ return flCount(b)-flCount(a); }, morph:function(a,b){ return a.morph<b.morph?-1:a.morph>b.morph?1:flCount(b)-flCount(a); },
+    loc:function(a,b){ return locKey(a)<locKey(b)?-1:1; }, heavy:function(a,b){ return (b.tiers[5]*6+b.tiers[4]*5+b.tiers[3]*4)-(a.tiers[5]*6+a.tiers[4]*5+a.tiers[3]*4); } }[FL.sort] || null;
+  if(key) list.sort(key);
+  return list;
+}
+function renderFind(){
+  var el=document.getElementById('find-body'); if(!el) return;
+  var tiers=flTiers(), all=DATA.entries;
+  // chips
+  var present={}; all.forEach(function(e){ present[e.morph]=1; });
+  var rows={}; all.forEach(function(e){ var r=splitLoc(e.loc)[0]; if(r) rows[r]=1; });
+  var bys={}; all.forEach(function(e){ if(e.by) bys[e.by]=1; });
+  var famsPresent=FAMILIES.filter(function(f){ return all.some(function(e){ return famOf(e.morph)===f[0]; }); });
+  var morphs=Object.keys(present).filter(function(m){ return !FL.fam.length || FL.fam.indexOf(famOf(m))>=0; }).sort();
+  var active=FL.w.length+FL.fam.length+FL.sex.length+FL.morph.length+FL.st.length+FL.sub.length+(FL.row?1:0)+(FL.chk?1:0)+(FL.by?1:0)+(FL.q?1:0);
+
+  var f='<div class="fl-sec"><div class="fl-h">⚖️ Weight <span>အလေးချိန်</span> <button type="button" class="fl-chip fl-sell'+(FL.w.join()==='2,3,4,5'?' on':'')+'" onclick="flSellOnly()">🏷️ Can sell (6g+)</button></div><div class="fl-row">'+
+      TIERS.map(function(t,i){ return '<button type="button" class="fl-chip w'+(i+1)+(FL.w.indexOf(i)>=0?' on':'')+'" onclick="flToggle(\'w\','+i+')">'+TIER_ICONS[i]+' '+t+'</button>'; }).join('')+'</div></div>'+
+    '<div class="fl-sec"><div class="fl-h">🧬 Morph group <span>မော်ဖ် အုပ်စု</span></div><div class="fl-row">'+famsPresent.map(function(x){ return flChip('fam',x[0],x[1]+(x[2]!==x[0]?' <small>'+x[2]+'</small>':''),FL.fam.indexOf(x[0])>=0); }).join('')+'</div></div>'+
+    '<div class="fl-sec"><div class="fl-h">♂♀ Sex <span>အထီး / အမ</span></div><div class="fl-row">'+flChip('sex','M','♂ Male · အထီး',FL.sex.indexOf('M')>=0)+flChip('sex','F','♀ Female · အမ',FL.sex.indexOf('F')>=0)+flChip('sex','U','UC · မခွဲရသေး',FL.sex.indexOf('U')>=0)+'</div></div>'+
+    '<div class="fl-sec"><div class="fl-h">🏷️ Morph <span>မော်ဖ် ('+morphs.length+')</span></div><div class="fl-row">'+(morphs.length?morphs.map(function(m){ return flChip('morph',m,esc(m),FL.morph.indexOf(m)>=0); }).join(''):'<span style="font-size:12px;color:var(--muted)">No morphs</span>')+'</div></div>'+
+    '<div class="fl-sec"><div class="fl-h">💚 For sale? <span>ရောင်းရန်</span></div><div class="fl-row">'+flChip('st','SALE','For sale · ရောင်းနိုင်',FL.st.indexOf('SALE')>=0)+flChip('st','REC','Recovered (-OK) · ပြန်ကောင်း',FL.st.indexOf('REC')>=0)+flChip('st','NO','Not for sale (Sick/Sky/Tail/HC)',FL.st.indexOf('NO')>=0)+'</div></div>'+
+    '<div class="fl-sec"><div class="fl-h">📍 Location <span>တည်နေရာ</span></div><div class="fl-row">'+
+      '<select class="finput fselect" style="width:auto;flex:0 1 130px;font-size:14px;padding:7px 28px 7px 10px" onchange="flSet(\'row\',this.value)"><option value="">All rows</option>'+Object.keys(rows).sort(function(a,b){ return a-b; }).map(function(r){ return '<option value="'+r+'"'+(FL.row===r?' selected':'')+'>Row '+r+'</option>'; }).join('')+'</select>'+
+      ['A','B','C','D','E'].map(function(s){ return flChip('sub',s,s,FL.sub.indexOf(s)>=0); }).join('')+'</div></div>'+
+    '<div class="fl-sec"><div class="fl-h">🗓 Checked <span>စစ်ဆေးမှု</span></div><div class="fl-row">'+
+      ['today','not'].map(function(v){ return '<button type="button" class="fl-chip'+(FL.chk===v?' on':'')+'" onclick="flSet(\'chk\',FL.chk===\''+v+'\'?\'\':\''+v+'\')">'+(v==='today'?'✓ Today · ယနေ့':'⏳ Not today · မစစ်ရသေး')+'</button>'; }).join('')+
+      '<select class="finput fselect" style="width:auto;flex:0 1 150px;font-size:14px;padding:7px 28px 7px 10px" onchange="flSet(\'by\',this.value)"><option value="">Anyone · အားလုံး</option>'+Object.keys(bys).sort().map(function(b){ return '<option'+(FL.by===b?' selected':'')+'>'+esc(b)+'</option>'; }).join('')+'</select></div></div>';
+
+  var list=flResults(), tot=[0,0,0,0,0,0], n=0, sell=0, byM={};
+  list.forEach(function(e){ tiers.forEach(function(i){ tot[i]+=e.tiers[i]||0; n+=e.tiers[i]||0; if(i>=SELL_FROM && statusOf(e.morph)!=='NO') sell+=e.tiers[i]||0; });
+    var x=byM[e.morph]||(byM[e.morph]={t:[0,0,0,0,0,0],n:0,rows:0}); tiers.forEach(function(i){ x.t[i]+=e.tiers[i]||0; x.n+=e.tiers[i]||0; }); x.rows++; });
+  var ms=Object.keys(byM).sort(function(a,b){ return byM[b].n-byM[a].n; });
+
+  var r='<div class="sum-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+
+      '<div class="sum-card total"><div class="sum-val" style="color:var(--blue)">'+n.toLocaleString()+'</div><div class="sum-lbl">🐉 Babies found</div></div>'+
+      '<div class="sum-card sell"><div class="sum-val" style="color:var(--green-dk)">'+sell.toLocaleString()+'</div><div class="sum-lbl">🏷️ Can sell</div></div>'+
+      '<div class="sum-card"><div class="sum-val">'+ms.length+' · '+list.length+'</div><div class="sum-lbl">Morphs · rows</div></div></div>'+
+    '<div class="st-tiers" style="margin:0 0 10px">'+tiers.map(function(i){ return '<span class="st-chip" style="background:var(--w'+(i+1)+'-bg);color:var(--w'+(i+1)+'-dk)">'+TIER_ICONS[i]+' '+TIERS[i]+' <b>'+tot[i]+'</b></span>'; }).join('')+'</div>';
+  if(!list.length) r+='<div class="empty"><div class="empty-ico">🔍</div>Nothing matches these filters · မတွေ့ပါ</div>';
+  else {
+    r+='<div class="toolbar" style="margin-bottom:8px"><button type="button" class="fb-btn ghost sm" onclick="flCopy()">📋 Copy list · ကူးရန်</button><button type="button" class="fb-btn ghost sm" onclick="flCSV()">⬇ CSV</button>'+
+      '<select class="finput fselect" style="width:auto;margin-left:auto;font-size:13px;padding:6px 28px 6px 10px" onchange="flSet(\'sort\',this.value)">'+
+      [['count','Most babies first'],['morph','By morph'],['loc','By location'],['heavy','Heaviest first']].map(function(o){ return '<option value="'+o[0]+'"'+(FL.sort===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'+
+      '<div class="gr-t">📊 By morph <span>· tap to show only that morph · နှိပ်၍ စစ်ထုတ်ပါ</span></div>'+
+      '<div class="tbl-wrap" style="margin-bottom:12px"><table><thead><tr><th class="l">Morph</th>'+tiers.map(function(i){ return '<th style="color:var(--w'+(i+1)+'-dk)">'+TIERS[i]+'</th>'; }).join('')+'<th>Total</th></tr></thead><tbody>'+
+      ms.map(function(m){ var x=byM[m]; return '<tr style="cursor:pointer" onclick="flOnly(\''+esc(m).replace(/'/g,"\\'")+'\')"><td class="l"><span class="morph-tag">'+esc(m)+'</span></td>'+tiers.map(function(i){ return '<td style="'+(x.t[i]?'font-weight:800;color:var(--w'+(i+1)+'-dk)':'color:#ccc')+'">'+(x.t[i]||'—')+'</td>'; }).join('')+'<td style="font-weight:800;color:var(--blue)">'+x.n+'</td></tr>'; }).join('')+
+      '<tr style="background:#f8f9fa"><td class="l"><b>TOTAL</b></td>'+tiers.map(function(i){ return '<td><b>'+tot[i]+'</b></td>'; }).join('')+'<td><b style="color:var(--blue)">'+n+'</b></td></tr></tbody></table></div>'+
+      '<div class="gr-t">📋 Rows <span>· '+list.length+'</span></div>'+
+      list.map(function(e){ return flCard(e,tiers); }).join('');
+  }
+  el.innerHTML='<details class="card fl-box"'+(FL.open===false?'':' open')+' ontoggle="FL.open=this.open;flSave()"><summary class="card-title" style="cursor:pointer;list-style:none;margin-bottom:0">🔍 Filters '+(active?'<span class="fl-count">'+active+' on</span>':'<span>· စစ်ထုတ်ရန်</span>')+'<span style="font-size:13px;color:var(--blue);font-weight:800">→ '+n.toLocaleString()+' babies</span>'+
+    '<button type="button" class="fb-btn ghost sm" style="margin-left:auto" onclick="event.preventDefault();flClear()">✕ Clear · ရှင်းရန်</button></summary>'+
+    '<input class="search-inp" id="fl-q" style="width:100%;margin:10px 0 2px" placeholder="🔍 Search notes, morph, location…" value="'+esc(FL.q)+'" oninput="flSearch(this.value)">'+f+'</details>'+
+    '<div class="card">'+r+'</div>';
+}
+var flSearchT=null;
+function flSearch(v){ clearTimeout(flSearchT); flSearchT=setTimeout(function(){ FL.q=v.trim(); flSave(); var pos=v.length; renderFind(); var i=document.getElementById('fl-q'); if(i){ i.focus(); i.setSelectionRange(pos,pos); } }, 300); }
+function flOnly(m){ FL.morph=[m]; flSave(); renderFind(); window.scrollTo({top:0,behavior:'smooth'}); }
+function flCard(e,tiers){
+  var t=todayStr(), fresh=e.date===t, n=flCount(e);
+  return '<div class="st-card '+(fresh?'fresh':'stale')+'">'+
+    '<div class="st-top"><span class="morph-tag">'+esc(e.morph)+'</span><span class="st-loc">'+esc(e.loc||'—')+'</span><span class="st-tot">'+n+(n!==e.total?'<small style="font-size:11px;color:var(--muted);font-weight:600"> of '+e.total+'</small>':'')+'</span></div>'+
+    '<div class="st-tiers">'+e.tiers.map(function(v,i){ if(!v) return ''; var on=tiers.indexOf(i)>=0;
+      return '<span class="st-chip" style="background:var(--w'+(i+1)+'-bg);color:var(--w'+(i+1)+'-dk);'+(on?'':'opacity:.35')+'">'+TIERS[i]+' <b>'+v+'</b></span>'; }).join('')+'</div>'+
+    '<div class="st-meta">'+(fresh?'<span class="chk-ok">✓ Checked today '+esc(e.time||'')+'</span>':'<span class="chk-old">⏳ Last checked '+shortDate(e.date)+'</span>')+(e.by?' · 👤 '+esc(e.by):'')+(e.notes?' · 📝 '+esc(e.notes):'')+'</div>'+
+    '<div class="st-actions"><button type="button" class="fb-btn ghost sm" onclick="editEntry(\''+e.id+'\')">✏️ Change · ပြင်ရန်</button></div></div>';
+}
+function flCopy(){
+  var tiers=flTiers(), list=flResults(), byM={};
+  list.forEach(function(e){ var x=byM[e.morph]||(byM[e.morph]=[0,0,0,0,0,0]); tiers.forEach(function(i){ x[i]+=e.tiers[i]||0; }); });
+  var lines=['🦎 SRR2 Baby BD — '+todayStr()];
+  Object.keys(byM).sort().forEach(function(m){
+    var parts=tiers.filter(function(i){ return byM[m][i]; }).map(function(i){ return TIERS[i]+': '+byM[m][i]; });
+    if(parts.length) lines.push(m+' — '+parts.join(', ')+' (total '+tiers.reduce(function(s,i){ return s+byM[m][i]; },0)+')');
+  });
+  var txt=lines.join('\n');
+  var done=function(){ showToast('📋 Copied — paste it in LINE / Facebook · ကူးပြီး'); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function(){ prompt('Copy this:', txt); });
+  else prompt('Copy this:', txt);
+}
+function flCSV(){
+  var tiers=flTiers(), rows=[['Morph','Group','Sex','Location','Last checked','Checked by'].concat(tiers.map(function(i){ return TIERS[i]; })).concat(['Total (filtered)','Notes'])];
+  flResults().forEach(function(e){ var s=sexOf(e.morph); rows.push([e.morph,(FAMILIES.filter(function(f){ return f[0]===famOf(e.morph); })[0]||['','',''])[1],s==='M'?'Male':s==='F'?'Female':s==='U'?'UC':'',e.loc||'',e.date,e.by||''].concat(tiers.map(function(i){ return e.tiers[i]||0; })).concat([flCount(e),e.notes||''])); });
+  var csv=rows.map(function(r){ return r.map(function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  var a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\ufeff'+csv); a.download='SRR2_BabyBD_filtered_'+todayStr()+'.csv'; a.click();
+}
+
+// ── PAGES ────────────────────────────────────────────────────
+function showPage(p){
+  ['entry','stock','find','graphs','summary'].forEach(function(pg){
+    document.getElementById('page-'+pg).style.display=pg===p?'block':'none';
+    document.getElementById('tab-'+pg).classList.toggle('active',pg===p);
+  });
+  window.scrollTo(0,0);
+  if(p==='graphs') renderGraphs();
+  if(p==='find') renderFind();
+}
+
+// ── CSV ──────────────────────────────────────────────────────
+function exportCSV(){
+  var rows=[['Date','Time','Checked by','Morph','Location','2-3g','4-5g','6-7g','8-10g','11-14g','15g+','Total','Can sell (6g+)','Notes']];
+  DATA.entries.forEach(function(e){ rows.push([e.date,e.time||'',e.by||'',e.morph,e.loc||''].concat(e.tiers).concat([e.total,sellOf(e),e.notes||''])); });
+  var csv=rows.map(function(r){ return r.map(function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  var a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\ufeff'+csv); a.download='SRR2_BabyBD_'+todayStr()+'.csv'; a.click();
+  showToast('✅ CSV exported');
+}
+
+// ── DAY-TO-DAY HISTORY ───────────────────────────────────────
+// Each day this app keeps a snapshot of the totals (latest of the day). The
+// Google Sheet keeps the shared history once the new Code.gs is added; until
+// then the graph uses what this phone has recorded.
+var HIST_KEY='srr2_bd_hist';
+function recordDay(){
+  if(!DATA.entries.length) return;
+  var h; try{ h=JSON.parse(lsGet(HIST_KEY)||'{}'); }catch(e){ h={}; }
+  var T=totalsOf(DATA.entries), t=todayStr(), byM={};
+  DATA.entries.forEach(function(e){ byM[e.morph]=(byM[e.morph]||0)+e.total; });
+  h[t]={ tiers:T.t, total:T.g, sell:T.sell, morphs:byM, checked:DATA.entries.filter(function(e){ return e.date===t; }).length, rows:DATA.entries.length };
+  var keys=Object.keys(h).sort(); while(keys.length>400){ delete h[keys.shift()]; }
+  lsSet(HIST_KEY, JSON.stringify(h));
+}
+var SHEET_HIST=null;
+function loadSheetHistory(){
+  return fetch(SHEET_URL+'?action=history&t='+Date.now()).then(function(r){ return r.json(); })
+    .then(function(d){ if(d && d.status==='ok' && Array.isArray(d.history)){ SHEET_HIST={}; d.history.forEach(function(x){ SHEET_HIST[String(x.date).slice(0,10)]=x; }); } })
+    .catch(function(){});
+}
+function historyData(){
+  var h; try{ h=JSON.parse(lsGet(HIST_KEY)||'{}'); }catch(e){ h={}; }
+  if(SHEET_HIST) Object.keys(SHEET_HIST).forEach(function(d){ if(!h[d] || d!==todayStr()) h[d]=SHEET_HIST[d]; });
+  return h;
+}
+
+// ── GRAPHS ───────────────────────────────────────────────────
+function grLoadChart(){
+  if(window.Chart) return Promise.resolve(true);
+  if(GR_LOADING) return GR_LOADING;
+  var urls=['https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'], i=0;
+  GR_LOADING=new Promise(function(res){ (function next(){ if(i>=urls.length){ GR_LOADING=null; res(false); return; }
+    var s=document.createElement('script'); s.src=urls[i++]; s.async=true; s.onload=function(){ res(!!window.Chart); }; s.onerror=next; document.head.appendChild(s); })(); });
+  return GR_LOADING;
+}
+function grSet(d){ GR_DAYS=d; renderGraphs(); }
+function renderGraphs(){
+  var body=document.getElementById('graphs-body');
+  GR_CHARTS.forEach(function(c){ try{ c.destroy(); }catch(e){} }); GR_CHARTS=[];
+  var H=historyData(), days=Object.keys(H).sort();
+  if(GR_DAYS){ var c=new Date(); c.setDate(c.getDate()-GR_DAYS+1); var cs=localYmd(c); days=days.filter(function(d){ return d>=cs; }); }
+  var chip=function(v,l){ return '<button type="button" class="gr-chip'+(GR_DAYS===v?' on':'')+'" onclick="grSet('+v+')">'+l+'</button>'; };
+  var T=totalsOf(DATA.entries);
+  var h='<div class="gr-chips">'+chip(14,'14 days')+chip(30,'30 days')+chip(90,'90 days')+chip(0,'All')+'</div>'+
+    '<div class="sum-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+
+      '<div class="sum-card total"><div class="sum-val" style="color:var(--blue)">'+T.g.toLocaleString()+'</div><div class="sum-lbl">🐉 Total now</div></div>'+
+      '<div class="sum-card sell"><div class="sum-val" style="color:var(--green-dk)">'+T.sell.toLocaleString()+'</div><div class="sum-lbl">🏷️ Can sell 6g+</div></div>'+
+      '<div class="sum-card w5"><div class="sum-val" style="color:var(--w5-dk)">'+(T.t[4]+T.t[5]).toLocaleString()+'</div><div class="sum-lbl">Big 11g+</div></div></div>';
+  h+='<div class="gr-box"><div class="gr-t">📈 Day to day — total and can sell<br><span>ရက်အလိုက် စုစုပေါင်း / ရောင်းနိုင်</span></div>'+
+     (days.length>=2?'<div class="gr-cw"><canvas id="gr-day"></canvas></div>':'<div class="gr-note">The day-to-day graph fills in as the stock is counted each day ('+days.length+' day so far). · နေ့စဉ် စာရင်းတင်လျှင် ဂရပ် ပြည့်လာမည်</div>')+'</div>';
+  h+='<div class="gr-box"><div class="gr-t">⚖️ Day to day — by weight<br><span>ရက်အလိုက် အလေးချိန်</span></div>'+(days.length>=2?'<div class="gr-cw"><canvas id="gr-dayw"></canvas></div>':'<div class="gr-note">Fills in day by day.</div>')+'</div>';
+  h+='<div class="gr-box"><div class="gr-t">📦 Now — by morph and weight<br><span>ယခု မော်ဖ်နှင့် အလေးချိန်</span></div><div class="gr-cw" id="gr-morph-wrap"><canvas id="gr-morph"></canvas></div></div>';
+  body.innerHTML=h;
+  grLoadChart().then(function(ok){
+    if(!ok){ body.querySelectorAll('canvas').forEach(function(c){ c.parentNode.innerHTML='<div class="gr-note">Graphs need internet · အင်တာနက် လိုသည်</div>'; }); return; }
+    var mk=function(id,cfg){ var el=document.getElementById(id); if(el) GR_CHARTS.push(new Chart(el,cfg)); };
+    var lab=days.map(shortDate);
+    var base={ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}}, scales:{x:{ticks:{maxRotation:0,autoSkip:true,font:{size:10}}},y:{beginAtZero:true,ticks:{font:{size:10}}}} };
+    if(days.length>=2){
+      mk('gr-day',{type:'line',data:{labels:lab,datasets:[
+        {label:'Total BDs',data:days.map(function(d){ return H[d].total; }),borderColor:'#1877f2',backgroundColor:'#1877f2',tension:.25,pointRadius:3},
+        {label:'Can sell (6g+)',data:days.map(function(d){ return H[d].sell; }),borderColor:'#1a7f37',backgroundColor:'#1a7f37',tension:.25,pointRadius:3}]},options:base});
+      mk('gr-dayw',{type:'bar',data:{labels:lab,datasets:TIERS.map(function(t,i){ return {label:t,data:days.map(function(d){ return (H[d].tiers||[])[i]||0; }),backgroundColor:TIER_COL[i],borderColor:TIER_DK[i],borderWidth:1}; })},
+        options:Object.assign({},base,{scales:{x:{stacked:true,ticks:{maxRotation:0,autoSkip:true,font:{size:10}}},y:{stacked:true,beginAtZero:true,ticks:{font:{size:10}}}}})});
+    }
+    var by={}; DATA.entries.forEach(function(e){ var x=by[e.morph]||(by[e.morph]=[0,0,0,0,0,0]); e.tiers.forEach(function(v,i){ x[i]+=v; }); });
+    var ms=Object.keys(by).sort(function(a,b){ return by[b].reduce(function(s,v){return s+v;},0)-by[a].reduce(function(s,v){return s+v;},0); }).slice(0,15);
+    var wrap=document.getElementById('gr-morph-wrap'); if(wrap) wrap.style.height=Math.max(220, ms.length*26+70)+'px';
+    mk('gr-morph',{type:'bar',data:{labels:ms,datasets:TIERS.map(function(t,i){ return {label:t,data:ms.map(function(m){ return by[m][i]; }),backgroundColor:TIER_COL[i],borderColor:TIER_DK[i],borderWidth:1}; })},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}},scales:{x:{stacked:true,beginAtZero:true,ticks:{font:{size:10}}},y:{stacked:true,ticks:{font:{size:11}}}}}});
+  });
+}
+
+// ── GOOGLE SHEET SYNC ────────────────────────────────────────
+function setPill(label,bg,border){ var el=document.getElementById('sync-pill'); el.textContent=label; el.style.background=bg; el.style.borderColor=border; }
+function pillOk(){ setPill('⬤ Live','#42b72a','#36a420'); }
+function pillLoad(){ setPill('⬤ Loading…','#f7b928','#d97706'); }
+function pillSaving(){ setPill('⬤ Saving…','#f7b928','#d97706'); }
+function pillOff(){ setPill('⬤ Offline','#6b7280','#4b5563'); }
+function getJSON(url){ return fetch(url,{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }); }
+
+// Remote list + what this phone changed and has not sent yet
+function mergeRemote(remote){
+  if(!(remote||[]).length && DATA.entries.length && !dirty) return;   // Sheet empty / not ready — keep this phone's copy
+  var byId={};
+  (remote||[]).forEach(function(e){ if(e && !deletedIds[String(e.id)]) byId[String(e.id)]=normEntry(e); });
+  if(dirty){
+    DATA.entries.forEach(function(e){
+      var r=byId[String(e.id)];
+      if(!r || (String(e.date)+' '+(e.time||'')) >= (String(r.date)+' '+(r.time||''))) byId[String(e.id)]=e;
+    });
+  }
+  DATA.entries=Object.keys(byId).map(function(k){ return byId[k]; });
+}
+function loadFromSheet(quiet){
+  if(!SHEET_URL){ pillOff(); return Promise.resolve(); }
+  if(!quiet) pillLoad();
+  return getJSON(SHEET_URL+'?action=get_all&t='+Date.now()).then(function(d){
+    if(d.status!=='ok'){ pillOff(); return; }
+    var changed = (d.lastModified||'')!==lastMod;
+    lastMod=d.lastModified||'';
+    if(changed || !quiet){
+      var before=JSON.stringify(DATA.entries);
+      mergeRemote(d.entries||[]);
+      save();
+      if(JSON.stringify(DATA.entries)!==before){ renderAll(); if(quiet) showToast('🔄 Stock updated · ဒေတာအသစ်ရောက်ပြီ'); }
+    }
+    pillOk();
+    if(dirty) scheduleSync(500);
+  }).catch(function(){ pillOff(); });
+}
+function refreshNow(){ loadFromSheet(false).then(function(){ showToast('🔄 Up to date · နောက်ဆုံးဒေတာ'); }); }
+function startPolling(){
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer=setInterval(function(){ if(!document.hidden) loadFromSheet(true); }, POLL_MS);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ updateDateTime(); renderBanner(); renderTodo(); loadFromSheet(true); } });
+  window.addEventListener('online',function(){ loadFromSheet(true); });
+}
+function pushEntry(e){
+  dirty=true; lsSet('srr2_bd_dirty','1');
+  if(!SHEET_URL) return;
+  pillSaving();
+  fetch(SHEET_URL+'?action=save&payload='+encodeURIComponent(JSON.stringify(e))+'&editor='+encodeURIComponent(myName||'Unknown'))
+    .then(function(r){ return r.json(); }).then(function(d){ lastMod=d.lastModified||lastMod; pillOk(); }).catch(function(){ pillOff(); });
+  scheduleSync(2500);
+}
+function pushDelete(id){
+  dirty=true; lsSet('srr2_bd_dirty','1');
+  if(!SHEET_URL) return;
+  fetch(SHEET_URL,{method:'POST',body:JSON.stringify({action:'delete',id:id,editor:myName||'Unknown'})})
+    .then(function(r){ return r.json(); }).then(function(d){ lastMod=d.lastModified||lastMod; pillOk(); }).catch(function(){ pillOff(); });
+  scheduleSync(2500);
+}
+// Several ✓ taps in a row are sent together in one full sync. Before it, the
+// newest Sheet copy is merged in, so a colleague's rows are never wiped out.
+function scheduleSync(ms){ clearTimeout(syncTimer); syncTimer=setTimeout(syncAll, ms||2500); }
+function syncAll(){
+  if(!SHEET_URL) return;
+  pillSaving();
+  getJSON(SHEET_URL+'?action=get_all&t='+Date.now()).then(function(d){
+    if(d && d.status==='ok'){ mergeRemote(d.entries||[]); save(); renderAll(); }
+    return fetch(SHEET_URL,{method:'POST',body:JSON.stringify({action:'sync_all',entries:DATA.entries,editor:myName||'Unknown'})});
+  }).then(function(r){ return r.json(); }).then(function(d){
+    lastMod=d.lastModified||lastMod; dirty=false; lsSet('srr2_bd_dirty',''); deletedIds={}; pillOk();
+  }).catch(function(){ pillOff(); setTimeout(function(){ if(dirty) scheduleSync(100); }, 20000); });
+}
+
+// ── AUTO-UPDATE (tablets left open for days) ─────────────────
+function checkForUpdate(){
+  if(location.protocol==='file:') return;
+  fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
+    var m=t && t.match(/var APP_VERSION = '([^']+)'/);
+    if(m && m[1]!==APP_VERSION && !dirty && !EDIT_ID) location.reload();
+  }).catch(function(){});
+}
+
+// ── START ────────────────────────────────────────────────────
+DATA=load(); DATA.entries=DATA.entries.map(normEntry);
+dirty = lsGet('srr2_bd_dirty')==='1';
+document.addEventListener('DOMContentLoaded', function(){
+  myName=lsGet('srr2_bd_name')||''; document.getElementById('my-name-inp').value=myName;
+  updateDateTime(); setInterval(updateDateTime,30000);
+  renderAll();                               // show this phone's copy at once — no waiting
+  document.getElementById('tier-modal-overlay').addEventListener('click',function(e){ if(e.target===this) closeTierModal(); });
+  if(SHEET_URL){ loadFromSheet(false); startPolling(); loadSheetHistory(); } else pillOff();
+  setInterval(checkForUpdate, 10*60000);
+});
+</script>
+</body>
+</html>
